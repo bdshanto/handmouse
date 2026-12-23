@@ -22,6 +22,9 @@ REM Pack the hand model into the exe so the finished app works offline.
   --add-data "%CD%\build\models\hand_landmarker.task;models" ^
   src\handmouse\__main__.py || goto :error
 
+REM Signs only if a certificate is set; see scripts\sign_exe.py.
+%PY% scripts\sign_exe.py "dist\HandMouse-%VERSION%.exe" || goto :error
+
 echo.
 echo Done: dist\HandMouse-%VERSION%.exe
 goto :eof

@@ -37,7 +37,7 @@ CI runs on pull requests into `main` only. Add user-visible changes to `CHANGELO
 
 ## Never commit
 
-- Secrets: keys, tokens, passwords, `.env` files, signing certificates. Check `git diff --cached --name-only` before each commit.
+- Secrets: keys, tokens, passwords, `.env` files, signing certificates. Give the signing certificate to `scripts/sign_exe.py` only through environment variables. Check `git diff --cached --name-only` before each commit.
 - Camera pictures or video of people. Tests use made-up hand points.
 - The hand model, builds or `.venv`.
 

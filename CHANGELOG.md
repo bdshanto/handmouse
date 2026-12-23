@@ -2,6 +2,11 @@
 
 Versions follow [SemVer](https://semver.org).
 
+## Unreleased
+
+- The build signs the exe when a code-signing certificate is set (`scripts/sign_exe.py`).
+- Fixed: the camera preview stays at the top of the window instead of floating halfway down.
+
 ## 0.1.0 - 2026-12-23
 
 - First version: move, click, double-click, drag, right-click and scroll with one hand.

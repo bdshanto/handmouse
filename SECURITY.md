@@ -15,5 +15,8 @@ Include steps to reproduce, impact, and affected versions.
 - Settings are stored as plain JSON in `%LOCALAPPDATA%\HandMouse`.
 - HandMouse sends mouse and keyboard input through the Windows `SendInput` API. It releases every button and key when control stops, and it cannot send input to apps that run as administrator unless it runs as administrator too.
 
+## Signed builds
+`scripts/sign_exe.py` signs the exe when a code-signing certificate is set. The certificate is read only from environment variables (`HANDMOUSE_SIGN_THUMBPRINT` for a certificate in the Windows store, or `HANDMOUSE_SIGN_PFX` and `HANDMOUSE_SIGN_PASSWORD`), and is never kept in the repository. A signed exe shows its publisher in Windows. Check it under the file's **Properties > Digital Signatures**, or with `Get-AuthenticodeSignature HandMouse-<version>.exe` in PowerShell.
+
 ## Secrets
 HandMouse needs no keys or accounts. If you find a committed secret, report it privately so it can be revoked and removed from history.
