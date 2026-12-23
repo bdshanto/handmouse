@@ -1,5 +1,16 @@
 import pytest
-from hands import FIST, LEFT_PINCH, OPEN, RIGHT_PINCH, TWO_FINGERS, hand
+from hands import (
+    FIST,
+    FOUR_SWIPE,
+    LEFT_PINCH,
+    OPEN,
+    RIGHT_PINCH,
+    RING_PINCH,
+    THREE_FINGERS,
+    TWO_FINGERS,
+    hand,
+    shift,
+)
 
 from handmouse.controller import HandController
 from handmouse.gestures import read_pose
@@ -9,8 +20,13 @@ from handmouse.settings import Settings
 class FakeMouse:
     def __init__(self):
         self.events = []
+        self.at = (0.5, 0.5)
+
+    def position(self):
+        return self.at
 
     def move(self, x, y):
+        self.at = (x, y)
         self.events.append(("move", x, y))
 
     def left_down(self):
@@ -22,16 +38,18 @@ class FakeMouse:
     def right_click(self):
         self.events.append(("right",))
 
-    def scroll(self, notches):
-        self.events.append(("scroll", notches))
+    def __getattr__(self, name):
+        """Record the other actions under their own names."""
+        return lambda *args: self.events.append((name, *args))
 
 
 class Rig:
     """Plays hands into a controller at 30 frames a second."""
 
-    def __init__(self):
+    def __init__(self, touchpad=False, **settings):
         self.mouse = FakeMouse()
-        self.controller = HandController(self.mouse, Settings())
+        self.settings = Settings(touchpad_mode=touchpad, **settings)
+        self.controller = HandController(self.mouse, self.settings)
         self.now = 100.0
 
     def play(self, points, frames=1):
@@ -39,6 +57,14 @@ class Rig:
         for _ in range(frames):
             self.now += 1 / 30
             self.controller.update(pose, self.now)
+
+    def glide(self, points, frames, dx=0.0, dy=0.0):
+        """Move a hand by (dx, dy) in even steps."""
+        for i in range(1, frames + 1):
+            self.play(shift(points, dx * i / frames, dy * i / frames))
+
+    def actions(self):
+        return [e for e in self.mouse.events if e[0] != "move"]
 
     def names(self):
         return [e[0] for e in self.mouse.events if e[0] != "move"]
@@ -144,4 +170,163 @@ def test_release_lets_go_once(rig):
     rig.play(LEFT_PINCH, 5)
     rig.controller.release()
     rig.controller.release()
+    assert rig.names() == ["down", "up"]
+
+
+def total(rig, name):
+    return sum(e[1] for e in rig.mouse.events if e[0] == name)
+
+
+def test_sideways_scroll_stays_sideways(rig):
+    rig.play(TWO_FINGERS, 5)
+    rig.glide(TWO_FINGERS, 10, dx=0.1, dy=0.03)
+    assert set(rig.names()) == {"scroll_sideways"}
+    assert total(rig, "scroll_sideways") == pytest.approx(4.0)
+
+
+def test_natural_scroll_reverses():
+    rig = Rig(natural_scroll=True)
+    rig.play(TWO_FINGERS, 5)
+    rig.play(shift(TWO_FINGERS, dy=-0.05))
+    assert total(rig, "scroll") == pytest.approx(-2.0)
+
+
+def test_shaky_hand_does_not_scroll(rig):
+    for i in range(30):
+        rig.play(shift(TWO_FINGERS, dy=0.005 * (i % 2)))
+    assert rig.names() == []
+
+
+def test_flick_keeps_scrolling_then_stops(rig):
+    rig.play(TWO_FINGERS, 5)
+    rig.glide(TWO_FINGERS, 6, dy=-0.2)
+    before = total(rig, "scroll")
+    rig.play(shift(OPEN, dy=-0.2), 60)
+    assert total(rig, "scroll") > before + 1
+    count = len(rig.names())
+    rig.play(shift(OPEN, dy=-0.2), 30)
+    assert len(rig.names()) == count
+
+
+def test_scroll_that_stops_first_does_not_glide(rig):
+    rig.play(TWO_FINGERS, 5)
+    rig.glide(TWO_FINGERS, 6, dy=-0.2)
+    rig.play(shift(TWO_FINGERS, dy=-0.2), 15)
+    before = total(rig, "scroll")
+    rig.play(shift(OPEN, dy=-0.2), 30)
+    assert total(rig, "scroll") == before
+
+
+def test_click_stops_a_glide(rig):
+    rig.play(TWO_FINGERS, 5)
+    rig.glide(TWO_FINGERS, 6, dy=-0.2)
+    rig.play(OPEN, 4)
+    rig.play(LEFT_PINCH, 3)
+    count = len(rig.names())
+    rig.play(LEFT_PINCH, 10)
+    assert len(rig.names()) == count and rig.names()[-1] == "down"
+
+
+def test_ring_pinch_is_a_middle_click(rig):
+    rig.play(RING_PINCH, 6)
+    rig.play(OPEN, 3)
+    assert rig.names() == ["middle_click"]
+
+
+def test_ring_pinch_and_move_zooms(rig):
+    rig.play(RING_PINCH, 4)
+    rig.glide(RING_PINCH, 10, dy=-0.1)
+    rig.play(shift(OPEN, dy=-0.1), 3)
+    assert set(rig.names()) == {"zoom"}
+    assert total(rig, "zoom") == pytest.approx(3.0)
+
+
+@pytest.mark.parametrize(
+    ("points", "dx", "dy", "expected"),
+    [
+        (THREE_FINGERS, 0, -0.2, ("task_view",)),
+        (THREE_FINGERS, 0, 0.2, ("show_desktop",)),
+        (FOUR_SWIPE, -0.2, 0, ("switch_desktop", True)),
+        (FOUR_SWIPE, 0.2, 0, ("switch_desktop", False)),
+    ],
+)
+def test_a_swipe_acts_once(rig, points, dx, dy, expected):
+    rig.play(points, 5)
+    rig.glide(points, 10, dx, dy)
+    rig.play(shift(points, dx * 2, dy * 2), 5)
+    assert rig.actions() == [expected]
+
+
+def test_app_switcher_steps_and_closes(rig):
+    rig.play(THREE_FINGERS, 5)
+    rig.glide(THREE_FINGERS, 20, dx=0.25)
+    assert rig.actions() == [("switch_app", True)] * 2
+    rig.play(shift(OPEN, dx=0.25), 1)  # one odd frame must not choose an app
+    assert "finish_switch" not in rig.names()
+    rig.play(shift(OPEN, dx=0.25), 3)
+    assert rig.names()[-1] == "finish_switch"
+
+
+def test_app_switcher_closes_when_control_stops(rig):
+    rig.play(THREE_FINGERS, 5)
+    rig.glide(THREE_FINGERS, 10, dx=0.15)
+    rig.controller.release()
+    rig.controller.release()
+    assert rig.names() == ["switch_app", "finish_switch"]
+
+
+def test_gestures_can_be_turned_off():
+    rig = Rig(gestures=False)
+    for points in (THREE_FINGERS, FOUR_SWIPE, RING_PINCH):
+        rig.play(points, 5)
+        rig.glide(points, 10, dx=0.2)
+    assert not set(rig.names()) & {"switch_app", "switch_desktop", "zoom", "middle_click"}
+
+
+def test_touchpad_starts_from_the_real_cursor():
+    rig = Rig(touchpad=True)
+    rig.mouse.at = (0.2, 0.8)
+    rig.play(shift(OPEN, dx=0.3), 5)
+    assert rig.mouse.at == pytest.approx((0.2, 0.8))
+
+
+def test_touchpad_fist_lifts_the_finger():
+    rig = Rig(touchpad=True)
+    rig.play(OPEN, 5)
+    rig.glide(OPEN, 15, dx=0.2)
+    rig.play(shift(OPEN, dx=0.2), 20)
+    there = rig.mouse.at
+    assert there[0] > 0.6
+    rig.play(shift(FIST, dx=0.2), 5)
+    rig.glide(shift(FIST, dx=0.2), 15, dx=-0.2)
+    rig.play(FIST, 20)
+    rig.play(OPEN, 10)
+    assert rig.mouse.at == pytest.approx(there, abs=0.01)
+
+
+def test_touchpad_quick_moves_travel_further():
+    ends = []
+    for frames in (5, 60):
+        rig = Rig(touchpad=True)
+        rig.play(OPEN, 5)
+        rig.glide(OPEN, frames, dx=0.1)
+        rig.play(shift(OPEN, dx=0.1), 30)
+        ends.append(rig.mouse.at[0] - 0.5)
+    assert ends[0] > ends[1] * 1.3 > 0
+
+
+def test_touchpad_click_and_drag():
+    rig = Rig(touchpad=True)
+    rig.play(OPEN, 10)
+    rig.play(LEFT_PINCH, 4)
+    rig.glide(LEFT_PINCH, 20, dx=0.15)
+    assert rig.names() == ["down"] and rig.mouse.at[0] > 0.55
+    rig.play(shift(OPEN, dx=0.15), 3)
+    assert rig.names() == ["down", "up"]
+
+
+def test_changing_mode_lets_go(rig):
+    rig.play(LEFT_PINCH, 5)
+    rig.settings.touchpad_mode = True
+    rig.play(OPEN, 1)
     assert rig.names() == ["down", "up"]

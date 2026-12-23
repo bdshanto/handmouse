@@ -17,5 +17,12 @@ def hand(up=("index", "middle", "ring", "little"), thumb=(0.30, 0.55), dx=0.0, d
 OPEN = hand()
 LEFT_PINCH = hand(thumb=(0.44, 0.37))
 RIGHT_PINCH = hand(thumb=(0.50, 0.37))
+RING_PINCH = hand(thumb=(0.56, 0.37))
+THREE_FINGERS = hand(up=("index", "middle", "ring"), thumb=(0.60, 0.66))
+FOUR_SWIPE = hand(up=("index", "little"), thumb=(0.52, 0.60))
 FIST = hand(up=(), thumb=(0.46, 0.62))
 TWO_FINGERS = hand(up=("index", "middle"), thumb=(0.54, 0.66))
+
+
+def shift(points, dx=0.0, dy=0.0):
+    return [(x + dx, y + dy) for x, y in points]

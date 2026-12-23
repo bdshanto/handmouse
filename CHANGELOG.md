@@ -5,5 +5,7 @@ Versions follow [SemVer](https://semver.org).
 ## 0.1.0 - Unreleased
 
 - First version: move, click, double-click, drag, right-click and scroll with one hand.
+- Touchpad mode: relative movement with acceleration, and a fist to lift off and reposition.
+- Touchpad gestures: sideways and flick scrolling, zoom, middle-click, app switching, Task View, show desktop and virtual desktops.
 - Camera preview, adjustable speed, smoothing, pinch and scroll settings.
 - Ctrl+Alt+H turns mouse control on or off from any app.

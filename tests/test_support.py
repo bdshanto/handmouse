@@ -41,7 +41,24 @@ def test_settings_types(tmp_path):
 @pytest.mark.skipif(ctypes.sizeof(ctypes.c_void_p) != 8, reason="64-bit layout")
 def test_sendinput_structure_matches_windows():
     assert ctypes.sizeof(mouse._Input) == 40
-    assert mouse._Input.mi.offset == 8
+    assert mouse._Input.data.offset == 8
+    assert ctypes.sizeof(mouse._KeyInput) == 24
+
+
+def test_shortcuts_release_every_key():
+    events = [(e.ki.wVk, bool(e.ki.dwFlags & mouse.KEY_UP)) for e in mouse.shortcut(1, 2)]
+    assert events == [(1, False), (2, False), (2, True), (1, True)]
+    assert mouse.key_event(mouse.VK_LWIN, up=True).ki.dwFlags == 3
+
+
+def test_negative_wheel_amounts_fit_the_unsigned_field():
+    assert mouse.mouse_event(mouse.WHEEL, data=-120).mi.mouseData == 2**32 - 120
+
+
+def test_whole_steps_keep_the_remainder():
+    steps = mouse.WholeSteps(120)
+    assert [steps.add(50) for _ in range(5)] == [0, 0, 120, 0, 120]
+    assert steps.add(-130) == -120
 
 
 def test_model_download_is_checked(tmp_path):
