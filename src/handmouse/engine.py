@@ -90,4 +90,6 @@ class Engine:
             else:
                 self._controller.release()
                 self.status = "Mouse control OFF" + (": hand seen" if landmarks else "")
-            self._preview = self._draw(frame, landmarks, self.settings.speed, active)
+            # In touchpad mode the whole picture is usable, so there is no smaller area to show.
+            area = 1.0 if self.settings.touchpad_mode else self.settings.speed
+            self._preview = self._draw(frame, landmarks, area, active)

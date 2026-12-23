@@ -1,25 +1,45 @@
 import pytest
-from hands import FIST, LEFT_PINCH, OPEN, RIGHT_PINCH, TWO_FINGERS, hand
+from hands import (
+    FIST,
+    FOUR_SWIPE,
+    LEFT_PINCH,
+    OPEN,
+    RIGHT_PINCH,
+    RING_PINCH,
+    THREE_FINGERS,
+    TWO_FINGERS,
+    hand,
+)
 
+from handmouse import gestures
 from handmouse.gestures import read_pose
 
 
-def test_poses_are_told_apart():
-    poses = {
-        name: read_pose(points, 1.0)
-        for name, points in {
-            "open": OPEN,
-            "left": LEFT_PINCH,
-            "right": RIGHT_PINCH,
-            "fist": FIST,
-            "two": TWO_FINGERS,
-        }.items()
-    }
-    assert [n for n, p in poses.items() if p.is_fist] == ["fist"]
-    assert [n for n, p in poses.items() if p.is_two_fingers] == ["two"]
-    assert poses["left"].index_pinch < 0.15 < poses["left"].middle_pinch
-    assert poses["right"].middle_pinch < 0.15 < poses["right"].index_pinch
-    assert poses["open"].index_pinch > 0.5
+@pytest.mark.parametrize(
+    ("points", "shape"),
+    [
+        (OPEN, gestures.NO_SHAPE),
+        (LEFT_PINCH, gestures.NO_SHAPE),
+        (RIGHT_PINCH, gestures.NO_SHAPE),
+        (RING_PINCH, gestures.NO_SHAPE),
+        (FIST, gestures.FIST),
+        (TWO_FINGERS, gestures.TWO),
+        (THREE_FINGERS, gestures.THREE),
+        (FOUR_SWIPE, gestures.FOUR),
+    ],
+)
+def test_shapes_are_told_apart(points, shape):
+    assert read_pose(points, 1.0).shape == shape
+
+
+@pytest.mark.parametrize(
+    ("points", "closest"),
+    [(LEFT_PINCH, "index_pinch"), (RIGHT_PINCH, "middle_pinch"), (RING_PINCH, "ring_pinch")],
+)
+def test_pinches_are_told_apart(points, closest):
+    pose = read_pose(points, 1.0)
+    for name in ("index_pinch", "middle_pinch", "ring_pinch"):
+        assert (getattr(pose, name) < 0.15) == (name == closest)
 
 
 def test_pinch_does_not_depend_on_distance_from_camera():

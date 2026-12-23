@@ -29,6 +29,9 @@ class Settings:
     smoothing: float = 0.5  # higher: steadier but slower to react
     pinch: float = 0.28  # higher: a looser pinch already counts as a click
     scroll_speed: float = 1.0
+    touchpad_mode: bool = True  # False: hand position maps straight to screen position
+    natural_scroll: bool = False  # True: the page follows the hand
+    gestures: bool = True  # swipes, zoom and middle click
     always_on_top: bool = True
 
     @classmethod

@@ -6,25 +6,44 @@ import math
 from typing import Protocol
 
 from handmouse.filters import OneEuroFilter
-from handmouse.gestures import HandPose, Point
+from handmouse.gestures import FIST, FOUR, NO_SHAPE, THREE, TWO, HandPose, Point
 from handmouse.settings import Settings
 
 PINCH_RELEASE = 1.5  # a pinch opens at this multiple of the closing distance
 PINCH_FRAMES = 2  # frames a pinch must last before it counts
-POSE_FRAMES = 3  # frames a fist or two-finger pose must last
-DRAG_START = 0.025  # screen fraction to move before a held pinch becomes a drag
+SHAPE_FRAMES = 3  # frames a new hand shape must last before it counts
+DRAG_START = 0.025  # distance to move before a held pinch becomes a drag
 DOUBLE_CLICK_SECONDS = 0.6
 DOUBLE_CLICK_RADIUS = 0.04
 LOST_HAND_SECONDS = 0.3
-SCROLL_GAIN = 40.0  # wheel notches for moving the hand one full frame height
+
+# Distances below are fractions of the camera frame.
+SCROLL_START = 0.02  # move this far before scrolling starts and its direction is chosen
+SCROLL_GAIN = 40.0  # wheel notches for moving the hand one full frame
+GLIDE_START = 4.0  # notches per second needed for scrolling to carry on after a flick
+GLIDE_STOP = 0.5
+GLIDE_SECONDS = 0.35  # larger: a flick scrolls for longer
+ZOOM_START = 0.02
+ZOOM_GAIN = 30.0
+SWIPE = 0.12
+SWITCH_STEP = 0.08  # extra distance per app once the app switcher is open
 
 
 class Mouse(Protocol):
+    def position(self) -> Point | None: ...
     def move(self, x: float, y: float) -> None: ...
     def left_down(self) -> None: ...
     def left_up(self) -> None: ...
     def right_click(self) -> None: ...
+    def middle_click(self) -> None: ...
     def scroll(self, notches: float) -> None: ...
+    def scroll_sideways(self, notches: float) -> None: ...
+    def zoom(self, notches: float) -> None: ...
+    def task_view(self) -> None: ...
+    def show_desktop(self) -> None: ...
+    def switch_desktop(self, forward: bool) -> None: ...
+    def switch_app(self, forward: bool) -> None: ...
+    def finish_switch(self) -> None: ...
 
 
 def _clamp(value: float) -> float:
@@ -43,7 +62,9 @@ class HandController:
         self.settings = settings
         self._x = OneEuroFilter()
         self._y = OneEuroFilter()
-        self._left = False
+        self._held: str | None = None  # the pinch in progress: "left", "right" or "ring"
+        self._switching = False  # the app switcher is open, so Alt is held down
+        self._touchpad = settings.touchpad_mode
         self._last_click: tuple[float, Point] | None = None
         self._last_seen = 0.0
         self._cursor: Point = (0.5, 0.5)
@@ -53,92 +74,150 @@ class HandController:
         self.state = "no hand"
         self._x.reset()
         self._y.reset()
+        self._previous: Point | None = None
+        self._dt = 1 / 30
+        self._synced = False  # whether _cursor matches the real cursor (touchpad mode)
         self._offset = (0.0, 0.0)
         self._press_target: Point | None = None
-        self._left_frames = self._right_frames = 0
-        self._fist_frames = self._scroll_frames = 0
-        self._right = False
-        self._scroll_y: float | None = None
+        self._pinch: str | None = None
+        self._pinch_frames = 0
+        self._shape = self._next_shape = NO_SHAPE
+        self._shape_frames = 0
+        self._glide = 0.0
+        self._glide_sideways = False
+        self._reset_motion()
+
+    def _reset_motion(self) -> None:
+        """Forget where a scroll, zoom or swipe began."""
+        self._origin: Point | None = None
+        self._last: Point | None = None
+        self._started = False
+        self._sideways = False
+        self._scroll_rate = 0.0
 
     def release(self) -> None:
-        """Let go of the button and start fresh. Always call this when control stops."""
-        if self._left:
-            self._left = False
+        """Let go of every button and key. Always call this when control stops."""
+        if self._held == "left":
             self.mouse.left_up()
+        self._held = None
+        self._end_switch()
         self._last_click = None
         self._forget_hand()
 
     def update(self, pose: HandPose | None, now: float) -> None:
+        if self._touchpad != self.settings.touchpad_mode:
+            self._touchpad = self.settings.touchpad_mode
+            self.release()
         if pose is None:
             # Tracking often drops for a frame or two; that must not end a drag.
             if now - self._last_seen > LOST_HAND_SECONDS:
                 self.release()
             return
+        self._dt = min(max(now - self._last_seen, 1e-3), 0.1)
         self._last_seen = now
 
         target = self._target(pose.anchor, now)
-        self._read_buttons(pose)
+        previous, self._previous = self._previous or target, target
+        step = (target[0] - previous[0], target[1] - previous[1])
 
-        if self._left:
-            if self._left_frames == 0:
-                self._end_press(now)
-            else:
-                self._drag(target)
+        closed = self._closed_pinch(pose)
+        if self._held is not None:
+            self._hold(pose, target, step, now)
             return
-        if self._right:
-            self.state = "right click"
+        shape = self._read_shape(pose, closed)
+        self._run_glide()
+        if self._shape != NO_SHAPE:
+            self._synced = False
+            self._pinch_frames = 0
+            if shape == self._shape:  # skip frames where the shape is flickering or ending
+                self._run_shape(pose.anchor)
             return
-        if self._fist_frames >= POSE_FRAMES:
-            self.state = "paused (fist)"
-            self._scroll_y = None
+
+        if closed is not None and shape == NO_SHAPE:
+            self._pinch_frames = self._pinch_frames + 1 if closed == self._pinch else 1
+        else:
+            self._pinch_frames = 0
+        self._pinch = closed
+        if self._pinch_frames >= PINCH_FRAMES:
+            self._start_pinch(target, now)
             return
-        if self._scroll_frames >= POSE_FRAMES:
-            self._scroll(pose.anchor[1])
-            return
-        self._scroll_y = None
-        if self._left_frames >= PINCH_FRAMES:
-            self._start_press(target, now)
-            return
-        if self._right_frames >= PINCH_FRAMES:
-            self._right = True
-            self.state = "right click"
-            self.mouse.right_click()
-            return
-        if self._left_frames or self._right_frames or self._fist_frames:
+        if self._pinch_frames or shape != NO_SHAPE:
             return  # hold still while a gesture is being confirmed, so clicks land on target
         self._offset = (self._offset[0] * 0.8, self._offset[1] * 0.8)
         self.state = "moving"
-        self._move(target)
+        self._move(target, step)
+
+    # --- reading the hand -------------------------------------------------------------------
 
     def _target(self, anchor: Point, now: float) -> Point:
-        """Map the hand in the camera frame to a smoothed 0..1 screen position."""
-        speed, smoothing = self.settings.speed, self.settings.smoothing
-        self._x.min_cutoff = self._y.min_cutoff = 4.0 * (0.1**smoothing)
+        """The smoothed hand: a screen position, or in touchpad mode a place in the frame."""
+        self._x.min_cutoff = self._y.min_cutoff = 4.0 * (0.1**self.settings.smoothing)
+        if self._touchpad:
+            return self._x(anchor[0], now), self._y(anchor[1], now)
+        speed = self.settings.speed
         x = self._x(_clamp((anchor[0] - 0.5) * speed + 0.5), now)
         y = self._y(_clamp((anchor[1] - 0.5) * speed + 0.5), now)
         return x, y
 
-    def _read_buttons(self, pose: HandPose) -> None:
-        close, open_ = self.settings.pinch, self.settings.pinch * PINCH_RELEASE
-        # A fist brings the thumb close to the fingers, so it never starts a pinch.
-        may_start = not pose.is_fist and not self._scroll_frames
-        index_closed = pose.index_pinch < close and pose.index_pinch <= pose.middle_pinch
-        middle_closed = pose.middle_pinch < close and pose.middle_pinch < pose.index_pinch
+    def _gaps(self, pose: HandPose) -> dict[str, float]:
+        gaps = {"left": pose.index_pinch, "right": pose.middle_pinch}
+        if self.settings.gestures:
+            gaps["ring"] = pose.ring_pinch
+        return gaps
 
-        if self._left:
-            self._left_frames = int(pose.index_pinch < open_)
-        else:
-            started = may_start and index_closed and not self._right
-            self._left_frames = self._left_frames + 1 if started else 0
-        if self._right:
-            self._right = pose.middle_pinch < open_
-            self._right_frames = 0
-        else:
-            started = may_start and middle_closed and not self._left
-            self._right_frames = self._right_frames + 1 if started else 0
+    def _closed_pinch(self, pose: HandPose) -> str | None:
+        gaps = self._gaps(pose)
+        name = min(gaps, key=gaps.__getitem__)
+        return name if gaps[name] < self.settings.pinch else None
 
-        self._fist_frames = self._fist_frames + 1 if pose.is_fist else 0
-        self._scroll_frames = self._scroll_frames + 1 if pose.is_two_fingers else 0
+    def _read_shape(self, pose: HandPose, closed: str | None) -> str:
+        """Track the hand shape. ``self._shape`` changes only once a new one is steady."""
+        shape = pose.shape
+        if shape in (THREE, FOUR) and not self.settings.gestures:
+            shape = NO_SHAPE
+        if shape == THREE and closed is not None:
+            shape = NO_SHAPE  # a pinch with a drooping little finger
+        if shape == self._shape:
+            self._shape_frames = 0
+        elif shape == self._next_shape:
+            self._shape_frames += 1
+        else:
+            self._shape_frames = 1
+        self._next_shape = shape
+        if self._shape_frames >= SHAPE_FRAMES:
+            self._end_shape(shape)
+            self._shape, self._shape_frames = shape, 0
+        return shape
+
+    # --- pinches ----------------------------------------------------------------------------
+
+    def _start_pinch(self, target: Point, now: float) -> None:
+        self._held, self._pinch_frames = self._pinch, 0
+        self._glide = 0.0
+        self._reset_motion()
+        if self._held == "left":
+            self._start_press(target, now)
+        elif self._held == "right":
+            self.state = "right click"
+            self.mouse.right_click()
+        else:
+            self.state = "middle click / zoom"
+
+    def _hold(self, pose: HandPose, target: Point, step: Point, now: float) -> None:
+        still_closed = self._gaps(pose).get(self._held, 1.0) < self.settings.pinch * PINCH_RELEASE
+        if self._held == "left":
+            if still_closed:
+                self._drag(target, step)
+            else:
+                self._end_press(now)
+        elif self._held == "ring":
+            if still_closed:
+                self._zoom(pose.anchor)
+            elif not self._started:
+                self.mouse.middle_click()
+        if not still_closed:
+            self._held = None
+            self._reset_motion()
 
     def _start_press(self, target: Point, now: float) -> None:
         if self._last_click is not None:
@@ -150,37 +229,133 @@ class HandController:
             ):
                 self._cursor = where
                 self.mouse.move(*where)
-        self._left = True
         self._press_target = target
         self._offset = (self._cursor[0] - target[0], self._cursor[1] - target[1])
         self.state = "click"
         self.mouse.left_down()
 
-    def _drag(self, target: Point) -> None:
+    def _drag(self, target: Point, step: Point) -> None:
         if self._press_target is not None:
             if _distance(target, self._press_target) < DRAG_START:
                 return
             self._offset = (self._cursor[0] - target[0], self._cursor[1] - target[1])
             self._press_target = None
         self.state = "dragging"
-        self._move(target)
+        self._move(target, step)
 
     def _end_press(self, now: float) -> None:
         was_click = self._press_target is not None
-        self._left = False
         self._press_target = None
         self._last_click = (now, self._cursor) if was_click else None
         self.mouse.left_up()
 
-    def _scroll(self, y: float) -> None:
-        self.state = "scrolling"
-        if self._scroll_y is not None and y != self._scroll_y:
-            self.mouse.scroll((self._scroll_y - y) * SCROLL_GAIN * self.settings.scroll_speed)
-        self._scroll_y = y
+    def _zoom(self, anchor: Point) -> None:
+        if self._last is None:
+            self._last = anchor
+        if not self._started and abs(anchor[1] - self._last[1]) < ZOOM_START:
+            return
+        self._started = True
+        self.state = "zooming"
+        self.mouse.zoom((self._last[1] - anchor[1]) * ZOOM_GAIN)
+        self._last = anchor
 
-    def _move(self, target: Point) -> None:
-        self._cursor = (
-            _clamp(target[0] + self._offset[0]),
-            _clamp(target[1] + self._offset[1]),
-        )
+    # --- hand shapes ------------------------------------------------------------------------
+
+    def _run_shape(self, anchor: Point) -> None:
+        if self._shape == FIST:
+            self.state = "paused (fist)"
+        elif self._shape == TWO:
+            self._scroll(anchor)
+        else:
+            self._swipe(anchor)
+
+    def _end_shape(self, new_shape: str) -> None:
+        self._end_switch()
+        if self._shape == TWO and new_shape == NO_SHAPE and abs(self._scroll_rate) > GLIDE_START:
+            self._glide, self._glide_sideways = self._scroll_rate, self._sideways
+        elif new_shape != NO_SHAPE:
+            self._glide = 0.0
+        self._reset_motion()
+
+    def _scroll(self, anchor: Point) -> None:
+        self.state = "scrolling"
+        if self._last is None:
+            self._last = anchor
+        dx, dy = anchor[0] - self._last[0], anchor[1] - self._last[1]
+        if not self._started:
+            if max(abs(dx), abs(dy)) < SCROLL_START:
+                return
+            self._started = True
+            self._sideways = abs(dx) > abs(dy)
+        self._last = anchor
+        # Moving the hand right or up scrolls right or up; natural scrolling drags the page.
+        notches = (dx if self._sideways else -dy) * SCROLL_GAIN * self.settings.scroll_speed
+        if self.settings.natural_scroll:
+            notches = -notches
+        self._scroll_rate += 0.4 * (notches / self._dt - self._scroll_rate)
+        self._send_scroll(notches, self._sideways)
+
+    def _send_scroll(self, notches: float, sideways: bool) -> None:
+        if notches:
+            (self.mouse.scroll_sideways if sideways else self.mouse.scroll)(notches)
+
+    def _run_glide(self) -> None:
+        if not self._glide:
+            return
+        self._send_scroll(self._glide * self._dt, self._glide_sideways)
+        self._glide *= math.exp(-self._dt / GLIDE_SECONDS)
+        if abs(self._glide) < GLIDE_STOP:
+            self._glide = 0.0
+
+    def _swipe(self, anchor: Point) -> None:
+        if self._origin is None:
+            self._origin = anchor
+        dx, dy = anchor[0] - self._origin[0], anchor[1] - self._origin[1]
+        if self._switching:
+            if abs(dx) >= SWITCH_STEP:
+                self.mouse.switch_app(dx > 0)
+                self._origin = anchor
+            return
+        if self._started:
+            return  # one action per swipe
+        self.state = "swipe: move your hand"
+        if max(abs(dx), abs(dy)) < SWIPE:
+            return
+        sideways = abs(dx) > abs(dy)
+        if self._shape == THREE and sideways:
+            self.state = "switching apps"
+            self._switching = True
+            self._origin = anchor
+            self.mouse.switch_app(dx > 0)
+            return
+        self._started = True
+        if sideways:
+            self.state = "switched desktop"
+            self.mouse.switch_desktop(dx < 0)  # like a touchpad: swipe left for the next one
+        elif dy < 0:
+            self.state = "task view"
+            self.mouse.task_view()
+        else:
+            self.state = "show desktop"
+            self.mouse.show_desktop()
+
+    def _end_switch(self) -> None:
+        if self._switching:
+            self._switching = False
+            self.mouse.finish_switch()
+
+    # --- moving -----------------------------------------------------------------------------
+
+    def _move(self, target: Point, step: Point) -> None:
+        if self._touchpad:
+            if not self._synced:
+                self._cursor = self.mouse.position() or self._cursor
+                self._synced = True
+            # Slow movements are precise and quick ones travel further, as on a touchpad.
+            hand_speed = math.hypot(*step) / self._dt
+            gain = self.settings.speed * min(0.5 + hand_speed, 2.5)
+            x, y = self._cursor[0] + step[0] * gain, self._cursor[1] + step[1] * gain
+        else:
+            x, y = target[0] + self._offset[0], target[1] + self._offset[1]
+        self._cursor = (_clamp(x), _clamp(y))
         self.mouse.move(*self._cursor)

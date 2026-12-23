@@ -16,19 +16,31 @@ from handmouse.mouse import WindowsMouse, hotkey_down
 from handmouse.settings import LIMITS, Settings
 
 HELP = (
-    "Move your hand: move the cursor\n"
-    "Pinch thumb + index: click (twice: double-click)\n"
-    "Hold that pinch and move: drag\n"
+    "Move open hand: move the cursor\n"
+    "Fist: lift off, like lifting a finger\n"
+    "Pinch thumb + index: click; hold: drag\n"
     "Pinch thumb + middle: right-click\n"
-    "Index + middle up, move up/down: scroll\n"
-    "Fist: pause the cursor\n"
-    "Ctrl+Alt+H: turn mouse control on or off"
+    "Pinch thumb + ring: middle-click;\n"
+    "    hold, move up/down: zoom\n"
+    "Index + middle up: scroll any direction\n"
+    "Three fingers up, swipe:\n"
+    "    left/right: switch apps\n"
+    "    up: Task View, down: desktop\n"
+    "Index + little finger up, swipe\n"
+    "    left/right: switch virtual desktops\n"
+    "Ctrl+Alt+H: mouse control on or off"
 )
 SLIDERS = (
     ("speed", "Speed"),
     ("smoothing", "Smoothing"),
     ("pinch", "Pinch sensitivity"),
     ("scroll_speed", "Scroll speed"),
+)
+CHECKBOXES = (
+    ("touchpad_mode", "Touchpad mode (fist to reposition)"),
+    ("natural_scroll", "Page follows my hand when scrolling"),
+    ("gestures", "Swipes, zoom and middle-click"),
+    ("always_on_top", "Keep this window on top"),
 )
 TICK_MS = 30
 
@@ -79,7 +91,7 @@ class App:
         side = ttk.Frame(body)
         side.grid(row=0, column=1, sticky="n")
         self._build_settings(side)
-        ttk.Label(body, text=HELP, justify="left").grid(row=1, column=1, sticky="sw")
+        ttk.Label(body, text=HELP, justify="left").grid(row=1, column=1, sticky="sw", pady=(12, 0))
 
         bottom = ttk.Frame(body)
         bottom.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(12, 0))
@@ -93,7 +105,7 @@ class App:
         self.status = tk.StringVar(value="Press Start to turn on the camera.")
         ttk.Label(bottom, textvariable=self.status).grid(row=0, column=2, sticky="w")
 
-        self._apply_on_top()
+        self._apply_checks()
         self._tick()
 
     def _build_settings(self, parent: ttk.Frame) -> None:
@@ -115,13 +127,16 @@ class App:
                 value=getattr(self.settings, name),
                 command=lambda value, name=name: setattr(self.settings, name, float(value)),
             ).grid(row=row, column=1, pady=2)
-        self.on_top = tk.BooleanVar(value=self.settings.always_on_top)
-        ttk.Checkbutton(
-            parent, text="Keep this window on top", variable=self.on_top, command=self._apply_on_top
-        ).grid(row=len(SLIDERS) + 1, column=0, columnspan=2, sticky="w", pady=(4, 0))
+        self.checks = {}
+        for row, (name, label) in enumerate(CHECKBOXES, start=len(SLIDERS) + 1):
+            self.checks[name] = tk.BooleanVar(value=getattr(self.settings, name))
+            ttk.Checkbutton(
+                parent, text=label, variable=self.checks[name], command=self._apply_checks
+            ).grid(row=row, column=0, columnspan=2, sticky="w", pady=(4, 0))
 
-    def _apply_on_top(self) -> None:
-        self.settings.always_on_top = bool(self.on_top.get())
+    def _apply_checks(self) -> None:
+        for name, value in self.checks.items():
+            setattr(self.settings, name, bool(value.get()))
         self.root.attributes("-topmost", self.settings.always_on_top)
 
     def toggle_camera(self) -> None:

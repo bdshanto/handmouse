@@ -7,14 +7,20 @@ Use your hand as a mouse. HandMouse is a Windows desktop app that watches your h
 | Do this | Mouse action |
 |---|---|
 | Move your open hand | Move the cursor |
+| Make a fist | Lift off: the cursor stays while you reposition your hand |
 | Pinch thumb and index finger | Left click (pinch twice for a double-click) |
 | Hold that pinch and move | Drag |
 | Pinch thumb and middle finger | Right click |
-| Raise only index and middle fingers, move up or down | Scroll |
-| Make a fist | Pause the cursor |
+| Pinch thumb and ring finger | Middle click |
+| Hold that pinch, move up or down | Zoom in or out |
+| Raise index and middle fingers, move | Scroll up, down, left or right. Flick to keep scrolling |
+| Raise three fingers, swipe left or right | Switch apps. Keep moving to go further, relax your hand to choose |
+| Raise three fingers, swipe up | Task View |
+| Raise three fingers, swipe down | Show the desktop |
+| Raise only index and little fingers, swipe left or right | Next or previous virtual desktop |
 | Press **Ctrl+Alt+H** | Turn mouse control on or off |
 
-Tips: face your palm to the camera, keep the fingers you aren't pinching open, and use even light. The box in the preview is the area that maps to the whole screen.
+Tips: face your palm to the camera and use even light. When pinching, keep the other fingers open. When raising fingers, fold the others fully.
 
 ## Run it
 
@@ -37,6 +43,9 @@ To build a standalone `dist\HandMouse-<version>.exe`, run `scripts\build_exe.bat
 - **Smoothing**: higher is steadier, lower reacts faster.
 - **Pinch sensitivity**: raise it if clicks are missed, lower it if clicks happen by accident.
 - **Scroll speed**
+- **Touchpad mode**: on, the cursor moves by how far your hand moves, and faster movements go further. Off, your hand's position in the preview box maps straight to the screen.
+- **Page follows my hand when scrolling**: reverses the scroll direction.
+- **Swipes, zoom and middle-click**: turn these off if they start by accident.
 
 Settings and the downloaded model are kept in `%LOCALAPPDATA%\HandMouse`.
 
