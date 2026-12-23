@@ -65,6 +65,7 @@ def main() -> None:
 
     root.lift()
     root.attributes("-topmost", True)
+    root.focus_force()  # an active window has the coloured title bar
     end = time.monotonic() + 1.5  # let the window draw fully
     while time.monotonic() < end:
         root.update()
