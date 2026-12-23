@@ -25,7 +25,7 @@ class Camera:
         else:
             raise OSError(
                 f"Camera {index} could not be opened. Close other apps that use it, check "
-                "Windows camera privacy settings, or try another camera number."
+                "Windows camera privacy settings, or choose another camera."
             )
         self._capture.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
         self._capture.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)

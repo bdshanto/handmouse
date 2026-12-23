@@ -10,6 +10,7 @@ from tkinter import messagebox, ttk
 from typing import Any
 
 from handmouse import __version__
+from handmouse.cameras import camera_choices, camera_names
 from handmouse.engine import Engine
 from handmouse.model import download_model, find_model
 from handmouse.mouse import WindowsMouse, hotkey_down
@@ -115,14 +116,17 @@ class App:
         self._tick()
 
     def _build_settings(self, parent: ttk.Frame) -> None:
-        ttk.Label(parent, text="Camera number").grid(row=0, column=0, sticky="w")
-        self.camera = tk.StringVar(value=str(self.settings.camera_index))
-        low, high = LIMITS["camera_index"]
-        self.camera_box = ttk.Spinbox(
-            parent, from_=low, to=high, width=5, textvariable=self.camera, state="readonly"
+        ttk.Label(parent, text="Camera").grid(row=0, column=0, sticky="w")
+        ttk.Button(parent, text="Find cameras", command=self.refresh_cameras).grid(
+            row=0, column=1, sticky="e", pady=2
         )
-        self.camera_box.grid(row=0, column=1, sticky="w", pady=2)
-        for row, (name, label) in enumerate(SLIDERS, start=1):
+        self.camera = tk.StringVar()
+        self.camera_box = ttk.Combobox(parent, textvariable=self.camera, state="readonly")
+        self.camera_box.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(0, 4))
+        self.camera_box.bind("<<ComboboxSelected>>", self._choose_camera)
+        self._cameras: list[tuple[int, str]] = []
+        self.refresh_cameras()
+        for row, (name, label) in enumerate(SLIDERS, start=2):
             ttk.Label(parent, text=label).grid(row=row, column=0, sticky="w", padx=(0, 8))
             low, high = LIMITS[name]
             ttk.Scale(
@@ -134,11 +138,29 @@ class App:
                 command=lambda value, name=name: setattr(self.settings, name, float(value)),
             ).grid(row=row, column=1, pady=2)
         self.checks = {}
-        for row, (name, label) in enumerate(CHECKBOXES, start=len(SLIDERS) + 1):
+        for row, (name, label) in enumerate(CHECKBOXES, start=len(SLIDERS) + 2):
             self.checks[name] = tk.BooleanVar(value=getattr(self.settings, name))
             ttk.Checkbutton(
                 parent, text=label, variable=self.checks[name], command=self._apply_checks
             ).grid(row=row, column=0, columnspan=2, sticky="w", pady=(4, 0))
+
+    def refresh_cameras(self) -> None:
+        """List the connected cameras again, for example after one is plugged in."""
+        self._cameras = camera_choices(camera_names(), self.settings.camera_index)
+        self.camera_box.configure(values=[label for _, label in self._cameras])
+        self.camera.set(dict(self._cameras)[self.settings.camera_index])
+
+    def _choose_camera(self, _event: object = None) -> None:
+        number = self._cameras[self.camera_box.current()][0]
+        if number == self.settings.camera_index:
+            return
+        self.settings.camera_index = number
+        if self.engine is not None:  # switch straight away, keeping mouse control as it was
+            control_on = self.engine.control.is_set()
+            self._stop_engine("Switching camera...")
+            self.toggle_camera()
+            if self.engine is not None and not control_on:
+                self.toggle_control()
 
     def _apply_checks(self) -> None:
         for name, value in self.checks.items():
@@ -160,11 +182,9 @@ class App:
         except OSError as error:
             messagebox.showerror("HandMouse", str(error))
             return
-        self.settings.camera_index = int(float(self.camera.get()))
         self.engine = Engine(self.settings, mouse, open_devices, draw)
         self.engine.start()
         self.start_button.configure(text="Stop")
-        self.camera_box.configure(state="disabled")
         self.control_button.configure(state="normal", text="Turn mouse control off")
 
     def toggle_control(self) -> None:
@@ -182,7 +202,6 @@ class App:
             self.engine.stop()
             self.engine = None
         self.start_button.configure(text="Start")
-        self.camera_box.configure(state="readonly")
         self.control_button.configure(state="disabled")
         self.preview.configure(image=self._blank)
         self._photo = None
