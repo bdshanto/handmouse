@@ -50,6 +50,7 @@ Other files:
 - **The cursor follows the knuckles, not a fingertip.** Fingertips move when you pinch, which would pull the click off its target.
 - **The cursor stays still during a click.** A held pinch becomes a drag only after the hand moves 2.5% of the screen.
 - **A hand shape must last 3 frames** to start or end, so one bad frame cannot trigger or drop a gesture. Pinches win over three fingers.
+- **A hand shape is harder to leave than to enter.** `read_pose` gets the last frame's shape, and each finger must go a little past its limit to end it, so a finger resting near a limit, such as a relaxed little finger, cannot flip the shape every frame.
 - **A tap goes from an open hand back to an open hand**, quickly and without moving. A fist that opens passes through three fingers up, so it must not count.
 - **Gestures are measured against hand size**, so they work near and far from the camera.
 - **Only the window thread touches tkinter.** The engine leaves its status and preview for the window to collect.

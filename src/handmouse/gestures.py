@@ -24,6 +24,14 @@ TWO = "two fingers"
 THREE = "three fingers"
 FOUR = "index and little finger"
 
+# Reach (fingertip to wrist, divided by middle joint to wrist) of a straight and a curled finger.
+STRAIGHT = 1.12
+CURLED = 0.95
+LITTLE_DOWN = 1.0  # below this the little finger counts as down for three fingers
+# A shape already showing keeps going until a finger is this much past its limit, so a finger
+# that sits near a limit cannot flip the shape every frame. A relaxed little finger often does.
+HOLD = 0.08
+
 LANDMARK_COUNT = 21
 CONNECTIONS = (
     (0, 1), (1, 2), (2, 3), (3, 4),
@@ -45,11 +53,41 @@ class HandPose:
     shape: str  # one of the shapes above
 
 
-def read_pose(landmarks: Sequence[Point], aspect: float = 4 / 3) -> HandPose:
+def _holds(shape: str, reach: Sequence[float], hold: float) -> bool:
+    """Whether the fingers make ``shape``, with each limit moved ``hold`` in its favour."""
+    straight = [r > STRAIGHT - hold for r in reach]
+    curled = [r < CURLED + hold for r in reach]
+    down = [r < STRAIGHT + hold / 2 for r in reach]  # anything but clearly straight
+    if shape == FIST:
+        return all(curled)
+    if shape == FOUR:
+        return straight[0] and straight[3] and curled[1] and curled[2]
+    if shape == TWO:
+        return straight[0] and straight[1] and down[2] and down[3]
+    if shape == THREE:
+        # Once three fingers show, they last until the little finger is straight.
+        little_down = reach[3] < (STRAIGHT if hold else LITTLE_DOWN)
+        return all(straight[:3]) and little_down
+    return False
+
+
+def _shape(reach: Sequence[float], previous: str) -> str:
+    if previous != NO_SHAPE and _holds(previous, reach, HOLD):
+        return previous
+    for shape in (FIST, FOUR, TWO, THREE):  # the first that fits wins
+        if _holds(shape, reach, 0.0):
+            return shape
+    return NO_SHAPE
+
+
+def read_pose(
+    landmarks: Sequence[Point], aspect: float = 4 / 3, previous: str = NO_SHAPE
+) -> HandPose:
     """Measure a hand.
 
     ``landmarks`` are (x, y) pairs from 0 to 1, and ``aspect`` is the frame's width / height,
-    so that distances mean the same thing in both directions.
+    so that distances mean the same thing in both directions. ``previous`` is the shape of the
+    last frame: it is harder to leave than to enter, which stops a shape from flickering.
     """
     if len(landmarks) != LANDMARK_COUNT:
         raise ValueError(f"expected {LANDMARK_COUNT} landmarks, got {len(landmarks)}")
@@ -63,19 +101,7 @@ def read_pose(landmarks: Sequence[Point], aspect: float = 4 / 3) -> HandPose:
     size = max(gap(WRIST, MIDDLE_MCP), gap(INDEX_MCP, PINKY_MCP) * 1.3, 1e-6)
     # Above 1 the fingertip is further from the wrist than its middle joint.
     reach = [gap(WRIST, tip) / max(gap(WRIST, pip), 1e-6) for pip, tip in FINGERS]
-    straight = [r > 1.12 for r in reach]
-    curled = [r < 0.95 for r in reach]
-
-    if all(curled):
-        shape = FIST
-    elif straight[0] and straight[3] and curled[1] and curled[2]:
-        shape = FOUR
-    elif straight[0] and straight[1] and not straight[2] and not straight[3]:
-        shape = TWO
-    elif all(straight[:3]) and reach[3] < 1.0:
-        shape = THREE
-    else:
-        shape = NO_SHAPE
+    shape = _shape(reach, previous)
 
     ix, iy = landmarks[INDEX_MCP]
     mx, my = landmarks[MIDDLE_MCP]

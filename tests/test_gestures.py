@@ -60,3 +60,13 @@ def test_anchor_follows_the_hand():
 def test_wrong_number_of_points():
     with pytest.raises(ValueError):
         read_pose(OPEN[:-1])
+
+
+def test_a_half_bent_little_finger_does_not_flip_three_fingers():
+    from hands import little_bent
+
+    three, none = gestures.THREE, gestures.NO_SHAPE
+    between = little_bent(0.465)  # just above the "down" limit, but not straight
+    assert read_pose(between, 1.0).shape == none  # not enough to start three fingers
+    assert read_pose(between, 1.0, three).shape == three  # nor to end them
+    assert read_pose(little_bent(0.42), 1.0, three).shape == none  # straight: they end
