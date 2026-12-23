@@ -17,6 +17,32 @@ camera -> tracker -> gestures -> controller -> mouse
 | `model.py` | Finds, downloads and checks the hand model |
 | `settings.py` | Loads and saves settings |
 
+Other files:
+
+| File | Job |
+|---|---|
+| `tests/hands.py` | Made-up hand points for the tests, so no camera pictures are needed |
+| `scripts/draw_gestures.py` | Draws the README pictures in `docs/images` from those hands |
+| `scripts/build_exe.bat` | Builds a one-file exe with PyInstaller, with the hand model packed in |
+| `run.bat` | Creates `.venv` on the first run, then starts the app |
+
+## Gestures
+
+`gestures.py` names one hand shape per frame, and `controller.py` decides what it does:
+
+| Hand | Controller | Mouse call |
+|---|---|---|
+| Open hand | Move (touchpad: relative with acceleration; else: absolute) | `move` |
+| Thumb + index pinch | Click, double-click, drag after 2.5% of movement | `left_down`, `left_up` |
+| Thumb + middle pinch | Right-click once | `right_click` |
+| Thumb + ring pinch | Middle-click; held and moved up or down, zoom | `middle_click`, `zoom` (Ctrl + wheel) |
+| `FIST` | Pause: lift off in touchpad mode | none |
+| `TWO` | Scroll, locked to the first direction, with a glide after a flick | `scroll`, `scroll_sideways` |
+| `THREE` | Swipe: app switcher, Task View, show desktop; or track and volume with `media_swipes`; tap: Search | `switch_app`, `task_view`, `show_desktop`, `change_track`, `change_volume`, `search` |
+| `FOUR` (index and little finger) | Swipe sideways: virtual desktop; tap: Notification center | `switch_desktop`, `notifications` |
+
+`settings.gestures` turns off `THREE`, `FOUR` and the ring pinch; `settings.taps` turns off taps only.
+
 ## Rules to keep
 
 - **Never leave a button or key held down.** The app switcher keeps Alt down while it is open. `HandController.release()` runs when control is turned off, the hand is lost for 0.3 s, the engine stops, or an error occurs.
