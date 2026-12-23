@@ -9,5 +9,6 @@ Versions follow [SemVer](https://semver.org).
 - Touchpad gestures: sideways and flick scrolling, zoom, middle-click, app switching, Task View, show desktop and virtual desktops.
 - Three-finger tap for Search and four-finger tap for the Notification center, as on a Windows 11 touchpad.
 - Optional three-finger swipes for the track and volume, like Windows' "Change audio and volume" setting.
+- README lists every feature and shows a picture of each gesture.
 - Camera preview, adjustable speed, smoothing, pinch and scroll settings.
 - Ctrl+Alt+H turns mouse control on or off from any app.

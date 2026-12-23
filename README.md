@@ -1,26 +1,49 @@
 # HandMouse
 
-Use your hand as a mouse. HandMouse is a Windows desktop app that watches your hand through a webcam and moves the cursor, clicks, drags and scrolls for you.
+Use your hand as a mouse. HandMouse is a Windows desktop app that watches your hand through a webcam and gives you the gestures of a modern laptop touchpad: move, click, drag, scroll, zoom, swipe and tap.
+
+<p align="center">
+<img src="docs/images/move.svg" width="110" alt="Open hand moves the cursor">
+<img src="docs/images/left-click.svg" width="110" alt="Pinch thumb and index to click">
+<img src="docs/images/scroll.svg" width="110" alt="Two fingers scroll">
+<img src="docs/images/three-swipe.svg" width="110" alt="Three-finger swipe">
+<img src="docs/images/three-tap.svg" width="110" alt="Three-finger tap">
+</p>
+
+## Features
+
+- **Pointer**: move, click, double-click, drag, right-click and middle-click.
+- **Touchpad mode**: the cursor moves by how far your hand moves, with acceleration, and a fist lifts off so you can reposition your hand. You can also switch to direct mode, where your hand's position maps straight to the screen.
+- **Scrolling**: up, down, left and right, with inertia after a flick and an option for natural (reversed) scrolling.
+- **Zoom in and out**: Ctrl + wheel, which works in browsers, Office, Explorer and most apps.
+- **Windows 11 touchpad gestures**: three-finger swipes to switch apps, open Task View or show the desktop; four-finger swipes to switch virtual desktops; a three-finger tap for Search and a four-finger tap for the Notification center.
+- **Track and volume swipes** (optional): like Windows' "Change audio and volume" touchpad setting.
+- **Steady**: a One Euro filter smooths the cursor, the cursor holds still while you click, and every gesture is measured against your hand's size, so it works near and far from the camera.
+- **Safe**: no button or key is ever left held down, and **Ctrl+Alt+H** turns mouse control on or off from any app.
+- **Private**: camera pictures stay in memory on your computer.
 
 ## Gestures
 
-| Do this | Mouse action |
-|---|---|
-| Move your open hand | Move the cursor |
-| Make a fist | Lift off: the cursor stays while you reposition your hand |
-| Pinch thumb and index finger | Left click (pinch twice for a double-click) |
-| Hold that pinch and move | Drag |
-| Pinch thumb and middle finger | Right click |
-| Pinch thumb and ring finger | Middle click |
-| Hold that pinch, move up or down | Zoom in (up) or out (down), with Ctrl + wheel |
-| Raise index and middle fingers, move | Scroll up, down, left or right. Flick to keep scrolling |
-| Raise three fingers, swipe left or right | Switch apps. Keep moving to go further, relax your hand to choose |
-| Raise three fingers, swipe up | Task View |
-| Raise three fingers, swipe down | Show the desktop |
-| Raise three fingers, then open your hand quickly | Search (like a three-finger tap) |
-| Raise only index and little fingers, swipe left or right | Next or previous virtual desktop |
-| Raise only index and little fingers, then open your hand quickly | Notification center (like a four-finger tap) |
-| Press **Ctrl+Alt+H** | Turn mouse control on or off |
+The pictures show a right hand, palm to the camera, as it looks in the preview. Blue marks the fingertips that matter, and orange shows how to move.
+
+| | Do this | Action |
+|---|---|---|
+| <img src="docs/images/move.svg" width="110" alt="Open hand"> | Move your open hand | Move the cursor |
+| <img src="docs/images/fist.svg" width="110" alt="Fist"> | Make a fist | Lift off: the cursor stays while you reposition your hand |
+| <img src="docs/images/left-click.svg" width="110" alt="Thumb and index pinch"> | Pinch thumb and index finger | Left click. Pinch twice for a double-click |
+| <img src="docs/images/drag.svg" width="110" alt="Held pinch, moving"> | Hold that pinch and move | Drag |
+| <img src="docs/images/right-click.svg" width="110" alt="Thumb and middle pinch"> | Pinch thumb and middle finger | Right click |
+| <img src="docs/images/zoom.svg" width="110" alt="Thumb and ring pinch"> | Pinch thumb and ring finger. Hold it and move up or down | Middle click. Held: zoom in (up) or out (down) |
+| <img src="docs/images/scroll.svg" width="110" alt="Index and middle up"> | Raise index and middle fingers and move | Scroll up, down, left or right. Flick to keep scrolling |
+| <img src="docs/images/three-swipe.svg" width="110" alt="Three fingers up"> | Raise three fingers and swipe | Left or right: switch apps (keep moving to go further, relax your hand to choose). Up: Task View. Down: show the desktop |
+| <img src="docs/images/three-tap.svg" width="110" alt="Three fingers, tap"> | Raise three fingers, then open your hand quickly | Search, like a three-finger tap |
+| <img src="docs/images/four-swipe.svg" width="110" alt="Index and little finger up"> | Raise only index and little fingers and swipe left or right | Next or previous virtual desktop (Windows' four-finger swipe) |
+| <img src="docs/images/four-tap.svg" width="110" alt="Index and little finger, tap"> | Raise only index and little fingers, then open your hand quickly | Notification center, like a four-finger tap |
+| | Press **Ctrl+Alt+H** | Turn mouse control on or off |
+
+With **Three-finger swipes change track and volume** on, three-finger swipes instead go to the previous or next track (left or right) and change the volume (up or down, for as long as you keep moving).
+
+A tap starts and ends with an open hand and takes under about half a second without moving, so opening a fist never counts as one.
 
 Tips: face your palm to the camera and use even light. When pinching, keep the other fingers open. When raising fingers, fold the others fully.
 
@@ -47,9 +70,10 @@ To build a standalone `dist\HandMouse-<version>.exe`, run `scripts\build_exe.bat
 - **Scroll speed**
 - **Touchpad mode**: on, the cursor moves by how far your hand moves, and faster movements go further. Off, your hand's position in the preview box maps straight to the screen.
 - **Page follows my hand when scrolling**: reverses the scroll direction.
-- **Swipes, zoom and middle-click**: turn these off if they start by accident.
-- **Quick taps**: the three-finger and four-finger taps above. A tap starts and ends with an open hand, so opening a fist never counts.
-- **Three-finger swipes change track and volume**: like the Windows touchpad option "Change audio and volume". Swipe left or right for the previous or next track, and move up or down to change the volume for as long as you keep moving. Off by default: three-finger swipes switch apps.
+- **Swipes, zoom and middle-click**: turn these off if they start by accident. This also turns off the taps.
+- **Quick taps: Search and Notification center**: the three-finger and four-finger taps above.
+- **Three-finger swipes change track and volume**: off by default, so three-finger swipes switch apps.
+- **Keep this window on top**: keeps the preview visible over other windows.
 
 Settings and the downloaded model are kept in `%LOCALAPPDATA%\HandMouse`.
 
@@ -65,7 +89,7 @@ HandMouse processes camera pictures in memory on your computer. It does not save
 
 ## How it works
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). The gesture pictures are drawn from the made-up hands the tests use; redraw them with `python scripts/draw_gestures.py`.
 
 ## Contributing
 
