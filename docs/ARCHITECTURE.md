@@ -8,7 +8,7 @@ camera -> tracker -> gestures -> controller -> mouse
 | File in `src/handmouse/` | Job |
 |---|---|
 | `app.py` | tkinter window, settings controls, hotkey |
-| `engine.py` | Background thread that runs the pipeline and cleans up |
+| `engine.py` | Background thread that runs the pipeline and cleans up. It can start with mouse control off, as a preview |
 | `tracker.py` | Camera, MediaPipe and preview drawing. The only file that imports `cv2` and `mediapipe` |
 | `gestures.py` | Measures the hand: pinch gaps and hand shapes |
 | `controller.py` | Turns poses over time into moves, clicks, scrolling, zoom, swipes and taps |

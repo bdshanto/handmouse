@@ -1,30 +1,10 @@
 import time
-from types import SimpleNamespace
 
-from hands import LEFT_PINCH
+from engine_fakes import FRAME, Device
 from test_controller import FakeMouse
 
 from handmouse.engine import Engine
 from handmouse.settings import Settings
-
-
-class Device:
-    def __init__(self, frame=None):
-        self.frame = frame
-        self.closed = False
-
-    def read(self):
-        time.sleep(0.002)
-        return self.frame
-
-    def find(self, frame, now):
-        return LEFT_PINCH
-
-    def close(self):
-        self.closed = True
-
-
-FRAME = SimpleNamespace(shape=(480, 480, 3))
 
 
 def make(open_devices):
@@ -70,3 +50,15 @@ def test_errors_are_reported():
     engine.start()
     wait_for(lambda: not engine.running)
     assert engine.error == "no camera"
+
+
+def test_a_preview_never_touches_the_mouse():
+    mouse = FakeMouse()
+    engine = Engine(
+        Settings(), mouse, lambda i, r: (Device(FRAME), Device()), lambda *a: b"", False
+    )
+    engine.start()
+    wait_for(lambda: engine.status.startswith("Mouse control OFF"))
+    time.sleep(0.05)
+    engine.stop()
+    assert mouse.events == []

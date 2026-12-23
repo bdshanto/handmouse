@@ -23,12 +23,14 @@ class Engine:
         mouse: Mouse,
         open_devices: Callable[[int, Callable[[str], None]], tuple[Any, Any]],
         draw: Callable[..., bytes],
+        control: bool = True,
     ) -> None:
         self.settings = settings
         self.status = "Starting..."
         self.error: str | None = None
         self.control = threading.Event()  # set: the hand moves the mouse
-        self.control.set()
+        if control:  # off: a preview that shows the hand but leaves the mouse alone
+            self.control.set()
         self._controller = HandController(mouse, settings)
         self._open_devices = open_devices
         self._draw = draw

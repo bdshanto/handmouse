@@ -151,23 +151,28 @@ class App:
         self.camera.set(dict(self._cameras)[self.settings.camera_index])
 
     def _choose_camera(self, _event: object = None) -> None:
+        """Show the chosen camera straight away.
+
+        If the camera was off, it starts as a preview with mouse control off, so you can see
+        which camera it is before it moves the mouse. If it was on, mouse control stays as it was.
+        """
         number = self._cameras[self.camera_box.current()][0]
-        if number == self.settings.camera_index:
+        if self.engine is not None and number == self.settings.camera_index:
             return
         self.settings.camera_index = number
-        if self.engine is not None:  # switch straight away, keeping mouse control as it was
-            control_on = self.engine.control.is_set()
+        control = False
+        if self.engine is not None:
+            control = self.engine.control.is_set()
             self._stop_engine("Switching camera...")
-            self.toggle_camera()
-            if self.engine is not None and not control_on:
-                self.toggle_control()
+        self.toggle_camera(control)
 
     def _apply_checks(self) -> None:
         for name, value in self.checks.items():
             setattr(self.settings, name, bool(value.get()))
         self.root.attributes("-topmost", self.settings.always_on_top)
 
-    def toggle_camera(self) -> None:
+    def toggle_camera(self, control: bool = True) -> None:
+        """Start the camera, with mouse control on or off, or stop it."""
         if self.engine is not None:
             self._stop_engine("Camera off.")
             return
@@ -182,10 +187,12 @@ class App:
         except OSError as error:
             messagebox.showerror("HandMouse", str(error))
             return
-        self.engine = Engine(self.settings, mouse, open_devices, draw)
+        self.engine = Engine(self.settings, mouse, open_devices, draw, control)
         self.engine.start()
         self.start_button.configure(text="Stop")
-        self.control_button.configure(state="normal", text="Turn mouse control off")
+        self.control_button.configure(
+            state="normal", text=f"Turn mouse control {'off' if control else 'on'}"
+        )
 
     def toggle_control(self) -> None:
         if self.engine is None:
