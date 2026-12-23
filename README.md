@@ -20,7 +20,7 @@ Use your hand as a mouse. HandMouse is a Windows desktop app that watches your h
 - **Track and volume swipes** (optional): like Windows' "Change audio and volume" touchpad setting.
 - **Steady**: a One Euro filter smooths the cursor, the cursor holds still while you click, and every gesture is measured against your hand's size, so it works near and far from the camera.
 - **Safe**: no button or key is ever left held down, and **Ctrl+Alt+H** turns mouse control on or off from any app.
-- **Any camera**: choose between built-in, USB and virtual cameras by name, and switch while running.
+- **Any camera**: choose between built-in, USB and virtual cameras by name, preview each one before it moves the mouse, and switch while running.
 - **Private**: camera pictures stay in memory on your computer.
 
 ## Gestures
@@ -64,7 +64,7 @@ To build a standalone `dist\HandMouse-<version>.exe`, run `scripts\build_exe.bat
 
 ## Settings
 
-- **Camera**: pick a camera by name, such as a built-in webcam, a USB webcam or a virtual camera. Choosing one while the camera is on switches to it straight away. Press **Find cameras** after plugging one in.
+- **Camera**: pick a camera by name, such as a built-in webcam, a USB webcam or a virtual camera. Choosing one while the camera is off shows a preview with mouse control off, so you can check it is the right camera; then press **Turn mouse control on**. Choosing one while the camera is on switches to it straight away. Press **Find cameras** after plugging one in.
 - **Speed**: how far the cursor goes for the same hand movement.
 - **Smoothing**: higher is steadier, lower reacts faster.
 - **Pinch sensitivity**: raise it if clicks are missed, lower it if clicks happen by accident.
