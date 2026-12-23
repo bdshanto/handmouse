@@ -9,7 +9,7 @@ from pathlib import Path
 
 # name: (lowest, highest)
 LIMITS: dict[str, tuple[float, float]] = {
-    "camera_index": (0, 9),
+    "camera_index": (0, 99),
     "speed": (1.0, 3.0),
     "smoothing": (0.0, 1.0),
     "pinch": (0.15, 0.45),

@@ -13,6 +13,7 @@ camera -> tracker -> gestures -> controller -> mouse
 | `gestures.py` | Measures the hand: pinch gaps and hand shapes |
 | `controller.py` | Turns poses over time into moves, clicks, scrolling, zoom, swipes and taps |
 | `filters.py` | One Euro filter that steadies the cursor |
+| `cameras.py` | Lists cameras by name through DirectShow, numbered as OpenCV numbers them |
 | `mouse.py` | Windows `SendInput`, shortcuts and the global hotkey |
 | `model.py` | Finds, downloads and checks the hand model |
 | `settings.py` | Loads and saves settings |

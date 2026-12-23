@@ -10,7 +10,8 @@ Never attach camera pictures or video of people to an issue.
 
 | Problem | Try this |
 |---|---|
-| The preview shows the wrong camera, or none | Stop, change **Camera number** to 1 or 2, then Start |
+| The preview shows the wrong camera, or none | Pick another one under **Camera**. Plugged one in? Press **Find cameras** |
+| A camera is missing from the list | Check Windows Settings > Privacy & security > Camera, and close other apps that use it |
 | Clicks are missed | Raise **Pinch sensitivity**. Keep the other fingers open while pinching |
 | Clicks happen by accident | Lower **Pinch sensitivity** |
 | The cursor shakes | Raise **Smoothing**, and use even light with your palm facing the camera |
