@@ -51,10 +51,12 @@ class Rig:
         self.settings = Settings(touchpad_mode=touchpad, **settings)
         self.controller = HandController(self.mouse, self.settings)
         self.now = 100.0
+        self.shape = ""  # the last frame's shape, as the engine keeps it
 
     def play(self, points, frames=1):
-        pose = read_pose(points, 1.0) if points else None
         for _ in range(frames):
+            pose = read_pose(points, 1.0, self.shape) if points else None
+            self.shape = pose.shape if pose else ""
             self.now += 1 / 30
             self.controller.update(pose, self.now)
 
@@ -409,3 +411,25 @@ def test_media_swipe_steps_the_volume_while_moving():
     rig.glide(shift(THREE_FINGERS, dy=-0.24), 10, dy=0.12)
     assert ("change_volume", False) in rig.actions()
     assert "switch_app" not in rig.names() and "task_view" not in rig.names()
+
+
+def test_a_wobbling_little_finger_neither_flickers_nor_taps(rig):
+    from hands import little_bent
+
+    rig.play(OPEN, 5)
+    rig.play(little_bent(0.495), 5)
+    states = []
+    for i in range(90):  # three seconds of the little finger wobbling around its limit
+        rig.play(little_bent(0.465 if (i // 4) % 2 else 0.495))
+        states.append(rig.controller.state)
+    assert rig.names() == []
+    assert set(states) == {"swipe: move your hand"}
+
+
+def test_raising_the_little_finger_ends_three_fingers(rig):
+    from hands import little_bent
+
+    rig.play(OPEN, 5)
+    rig.play(little_bent(0.495), 30)
+    rig.play(little_bent(0.42, OPEN), 5)
+    assert rig.controller.state == "moving"

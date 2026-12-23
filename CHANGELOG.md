@@ -10,6 +10,7 @@ Versions follow [SemVer](https://semver.org).
 - Three-finger tap for Search and four-finger tap for the Notification center, as on a Windows 11 touchpad.
 - Optional three-finger swipes for the track and volume, like Windows' "Change audio and volume" setting.
 - Choose the camera by name from a list, preview it with mouse control off, and switch cameras while running.
+- Fixed: three fingers no longer flicker, or open Search by themselves, when the little finger is half bent.
 - README lists every feature and shows a picture of each gesture.
 - Camera preview, adjustable speed, smoothing, pinch and scroll settings.
 - Ctrl+Alt+H turns mouse control on or off from any app.

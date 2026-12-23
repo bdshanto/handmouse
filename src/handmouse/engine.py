@@ -8,7 +8,7 @@ from collections.abc import Callable
 from typing import Any
 
 from handmouse.controller import HandController, Mouse
-from handmouse.gestures import read_pose
+from handmouse.gestures import NO_SHAPE, read_pose
 from handmouse.settings import Settings
 
 MAX_BAD_FRAMES = 30
@@ -71,6 +71,7 @@ class Engine:
 
     def _loop(self, camera: Any, tracker: Any) -> None:
         bad_frames = 0
+        shape = NO_SHAPE  # the last frame's hand shape
         while not self._stop.is_set():
             frame = camera.read()
             if frame is None:
@@ -86,7 +87,8 @@ class Engine:
             active = self.control.is_set()
             if active:
                 height, width = frame.shape[:2]
-                pose = read_pose(landmarks, width / height) if landmarks else None
+                pose = read_pose(landmarks, width / height, shape) if landmarks else None
+                shape = pose.shape if pose else NO_SHAPE
                 self._controller.update(pose, now)
                 self.status = f"Mouse control ON: {self._controller.state}"
             else:

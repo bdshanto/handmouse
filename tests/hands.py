@@ -26,3 +26,13 @@ TWO_FINGERS = hand(up=("index", "middle"), thumb=(0.54, 0.66))
 
 def shift(points, dx=0.0, dy=0.0):
     return [(x + dx, y + dy) for x, y in points]
+
+
+def little_bent(tip_y, points=THREE_FINGERS):
+    """``points`` with the little finger half bent: its tip at height ``tip_y``.
+
+    Around 0.48 the tip is level with its middle joint, where a relaxed little finger often sits.
+    """
+    points = list(points)
+    points[18], points[19], points[20] = (0.62, 0.48), (0.62, 0.47), (0.62, tip_y)
+    return points
