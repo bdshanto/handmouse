@@ -1,0 +1,205 @@
+"""The desktop window."""
+
+from __future__ import annotations
+
+import ctypes
+import sys
+import tkinter as tk
+from collections.abc import Callable
+from tkinter import messagebox, ttk
+from typing import Any
+
+from handmouse import __version__
+from handmouse.engine import Engine
+from handmouse.model import download_model, find_model
+from handmouse.mouse import WindowsMouse, hotkey_down
+from handmouse.settings import LIMITS, Settings
+
+HELP = (
+    "Move your hand: move the cursor\n"
+    "Pinch thumb + index: click (twice: double-click)\n"
+    "Hold that pinch and move: drag\n"
+    "Pinch thumb + middle: right-click\n"
+    "Index + middle up, move up/down: scroll\n"
+    "Fist: pause the cursor\n"
+    "Ctrl+Alt+H: turn mouse control on or off"
+)
+SLIDERS = (
+    ("speed", "Speed"),
+    ("smoothing", "Smoothing"),
+    ("pinch", "Pinch sensitivity"),
+    ("scroll_speed", "Scroll speed"),
+)
+TICK_MS = 30
+
+
+def open_devices(camera_index: int, report: Callable[[str], None]) -> tuple[Any, Any]:
+    """Runs on the engine thread. Loading MediaPipe takes seconds, so it is imported here."""
+    model = find_model()
+    if model is None:
+        report("Downloading the hand model...")
+        model = download_model()
+    report("Loading hand tracking...")
+    from handmouse.tracker import Camera, HandTracker
+
+    tracker = HandTracker(model)
+    try:
+        report("Opening the camera...")
+        return Camera(camera_index), tracker
+    except Exception:
+        tracker.close()
+        raise
+
+
+def draw(*args: Any) -> bytes:
+    from handmouse.tracker import draw_preview
+
+    return draw_preview(*args)
+
+
+class App:
+    def __init__(self, root: tk.Tk) -> None:
+        self.root = root
+        self.settings = Settings.load()
+        self.engine: Engine | None = None
+        self._photo: tk.PhotoImage | None = None
+        self._hotkey_was_down = False
+
+        root.title(f"HandMouse {__version__}")
+        root.resizable(False, False)
+        root.protocol("WM_DELETE_WINDOW", self.close)
+
+        body = ttk.Frame(root, padding=12)
+        body.grid()
+        # A tk.Label is sized in text units until it has an image, so give it a blank one.
+        self._blank = tk.PhotoImage(width=480, height=360)
+        self.preview = tk.Label(body, image=self._blank, background="#202020")
+        self.preview.grid(row=0, column=0, rowspan=2, padx=(0, 12))
+
+        side = ttk.Frame(body)
+        side.grid(row=0, column=1, sticky="n")
+        self._build_settings(side)
+        ttk.Label(body, text=HELP, justify="left").grid(row=1, column=1, sticky="sw")
+
+        bottom = ttk.Frame(body)
+        bottom.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(12, 0))
+        bottom.columnconfigure(2, weight=1)
+        self.start_button = ttk.Button(bottom, text="Start", command=self.toggle_camera)
+        self.start_button.grid(row=0, column=0)
+        self.control_button = ttk.Button(
+            bottom, text="Turn mouse control off", command=self.toggle_control, state="disabled"
+        )
+        self.control_button.grid(row=0, column=1, padx=8)
+        self.status = tk.StringVar(value="Press Start to turn on the camera.")
+        ttk.Label(bottom, textvariable=self.status).grid(row=0, column=2, sticky="w")
+
+        self._apply_on_top()
+        self._tick()
+
+    def _build_settings(self, parent: ttk.Frame) -> None:
+        ttk.Label(parent, text="Camera number").grid(row=0, column=0, sticky="w")
+        self.camera = tk.StringVar(value=str(self.settings.camera_index))
+        low, high = LIMITS["camera_index"]
+        self.camera_box = ttk.Spinbox(
+            parent, from_=low, to=high, width=5, textvariable=self.camera, state="readonly"
+        )
+        self.camera_box.grid(row=0, column=1, sticky="w", pady=2)
+        for row, (name, label) in enumerate(SLIDERS, start=1):
+            ttk.Label(parent, text=label).grid(row=row, column=0, sticky="w", padx=(0, 8))
+            low, high = LIMITS[name]
+            ttk.Scale(
+                parent,
+                from_=low,
+                to=high,
+                length=160,
+                value=getattr(self.settings, name),
+                command=lambda value, name=name: setattr(self.settings, name, float(value)),
+            ).grid(row=row, column=1, pady=2)
+        self.on_top = tk.BooleanVar(value=self.settings.always_on_top)
+        ttk.Checkbutton(
+            parent, text="Keep this window on top", variable=self.on_top, command=self._apply_on_top
+        ).grid(row=len(SLIDERS) + 1, column=0, columnspan=2, sticky="w", pady=(4, 0))
+
+    def _apply_on_top(self) -> None:
+        self.settings.always_on_top = bool(self.on_top.get())
+        self.root.attributes("-topmost", self.settings.always_on_top)
+
+    def toggle_camera(self) -> None:
+        if self.engine is not None:
+            self._stop_engine("Camera off.")
+            return
+        if find_model() is None and not messagebox.askyesno(
+            "Hand model needed",
+            "HandMouse needs Google's MediaPipe hand model (about 8 MB). It is downloaded once "
+            "from huggingface.co. Download it now?",
+        ):
+            return
+        try:
+            mouse = WindowsMouse()
+        except OSError as error:
+            messagebox.showerror("HandMouse", str(error))
+            return
+        self.settings.camera_index = int(float(self.camera.get()))
+        self.engine = Engine(self.settings, mouse, open_devices, draw)
+        self.engine.start()
+        self.start_button.configure(text="Stop")
+        self.camera_box.configure(state="disabled")
+        self.control_button.configure(state="normal", text="Turn mouse control off")
+
+    def toggle_control(self) -> None:
+        if self.engine is None:
+            return
+        if self.engine.control.is_set():
+            self.engine.control.clear()
+            self.control_button.configure(text="Turn mouse control on")
+        else:
+            self.engine.control.set()
+            self.control_button.configure(text="Turn mouse control off")
+
+    def _stop_engine(self, message: str) -> None:
+        if self.engine is not None:
+            self.engine.stop()
+            self.engine = None
+        self.start_button.configure(text="Start")
+        self.camera_box.configure(state="readonly")
+        self.control_button.configure(state="disabled")
+        self.preview.configure(image=self._blank)
+        self._photo = None
+        self.status.set(message)
+
+    def _tick(self) -> None:
+        down = hotkey_down()
+        if down and not self._hotkey_was_down:
+            self.toggle_control()
+        self._hotkey_was_down = down
+
+        engine = self.engine
+        if engine is not None:
+            if not engine.running:
+                error = engine.error or "Hand tracking stopped."
+                self._stop_engine("Stopped.")
+                messagebox.showerror("HandMouse", error)
+            else:
+                self.status.set(engine.status)
+                picture = engine.take_preview()
+                if picture is not None:
+                    self._photo = tk.PhotoImage(data=picture)  # keep a reference or tk drops it
+                    self.preview.configure(image=self._photo)
+        self.root.after(TICK_MS, self._tick)
+
+    def close(self) -> None:
+        if self.engine is not None:
+            self.engine.stop()
+        try:
+            self.settings.save()
+        except OSError:
+            pass  # losing a preference is no reason to keep the window open
+        self.root.destroy()
+
+
+def main() -> None:
+    if sys.platform == "win32":
+        ctypes.windll.shcore.SetProcessDpiAwareness(1)  # sharp text on scaled screens
+    root = tk.Tk()
+    App(root)
+    root.mainloop()

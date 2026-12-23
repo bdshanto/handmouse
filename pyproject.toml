@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "handmouse"
+description = "Control the Windows mouse with your hand and a webcam"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+dynamic = ["version"]
+# opencv-contrib-python is the build MediaPipe asks for; do not add opencv-python next to it.
+dependencies = ["mediapipe>=0.10.32,<2", "numpy", "opencv-contrib-python"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.9"]
+build = ["pyinstaller>=6"]
+
+[project.gui-scripts]
+handmouse = "handmouse.app:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.dynamic]
+version = { attr = "handmouse.__version__" }
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

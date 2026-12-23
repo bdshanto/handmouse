@@ -1,0 +1,60 @@
+# Secrets (never commit)
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
+*.pem
+*.key
+*.cer
+secrets.json
+credentials.json
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.python-version
+
+# Builds and downloaded model
+build/
+dist/
+*.spec
+*.task
+*.tflite
+
+# Tests and tools
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Camera captures made while testing
+captures/
+*.mp4
+*.avi
+
+# Logs and temp files
+*.log
+*.tmp
+*.bak
+
+# Editors and OS
+.vscode/
+.idea/
+.vs/
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Local tooling and project rules (stay on disk, not in git)
+/graft/
+.graft/
+.ignore
+.mcp.json
+.claude/
+CLAUDE.md
