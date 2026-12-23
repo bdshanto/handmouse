@@ -2,6 +2,8 @@
 
 Use your hand as a mouse. HandMouse is a Windows desktop app that watches your hand through a webcam and gives you the gestures of a modern laptop touchpad: move, click, drag, scroll, zoom, swipe and tap.
 
+**[Download HandMouse for Windows](https://github.com/bdshanto/handmouse/releases/latest)**: one exe, no install or Python needed. See [Get it](#get-it).
+
 <p align="center">
 <img src="docs/images/move.svg" width="110" alt="Open hand moves the cursor">
 <img src="docs/images/left-click.svg" width="110" alt="Pinch thumb and index to click">
@@ -48,9 +50,20 @@ A tap starts and ends with an open hand and takes under about half a second with
 
 Tips: face your palm to the camera and use even light. When pinching, keep the other fingers open. When raising fingers, fold the others fully.
 
-## Run it
+## Get it
 
-You need Windows 10 or 11, a webcam and 64-bit [Python](https://www.python.org) 3.10 to 3.14.
+You need Windows 10 or 11 (64-bit) and a webcam.
+
+### Download the app (easiest)
+
+1. Open the [latest release](https://github.com/bdshanto/handmouse/releases/latest) and download `HandMouse-<version>.exe`.
+2. Double-click it. There is nothing to install, and the hand model is built in, so it works offline.
+
+The exe is not code-signed yet, so Windows SmartScreen may say it is unrecognised. Choose **More info**, then **Run anyway**. To check the download, compare `certutil -hashfile HandMouse-<version>.exe SHA256` with the `.sha256` file on the release page.
+
+### Run from source
+
+You also need 64-bit [Python](https://www.python.org) 3.10 to 3.14.
 
 ```bat
 git clone https://github.com/bdshanto/handmouse.git
@@ -60,7 +73,7 @@ run.bat
 
 The first run installs the packages into `.venv`. The first time you press **Start**, the app asks before downloading Google's hand model (about 8 MB).
 
-To build a standalone `dist\HandMouse-<version>.exe`, run `scripts\build_exe.bat`.
+To build the standalone `dist\HandMouse-<version>.exe` yourself, run `scripts\build_exe.bat`.
 
 ## Settings
 
