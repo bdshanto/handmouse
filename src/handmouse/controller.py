@@ -27,6 +27,9 @@ ZOOM_START = 0.02
 ZOOM_GAIN = 30.0
 SWIPE = 0.12
 SWITCH_STEP = 0.08  # extra distance per app once the app switcher is open
+VOLUME_STEP = 0.03  # distance per volume step once a volume swipe has started
+TAP_MOVE = 0.03  # a tap moves less than this
+TAP_SECONDS = 0.6  # and ends this soon after its shape is recognised
 
 
 class Mouse(Protocol):
@@ -44,6 +47,10 @@ class Mouse(Protocol):
     def switch_desktop(self, forward: bool) -> None: ...
     def switch_app(self, forward: bool) -> None: ...
     def finish_switch(self) -> None: ...
+    def search(self) -> None: ...
+    def notifications(self) -> None: ...
+    def change_track(self, forward: bool) -> None: ...
+    def change_volume(self, up: bool) -> None: ...
 
 
 def _clamp(value: float) -> float:
@@ -81,8 +88,9 @@ class HandController:
         self._press_target: Point | None = None
         self._pinch: str | None = None
         self._pinch_frames = 0
-        self._shape = self._next_shape = NO_SHAPE
+        self._shape = self._next_shape = self._shape_before = NO_SHAPE
         self._shape_frames = 0
+        self._shape_since = 0.0
         self._glide = 0.0
         self._glide_sideways = False
         self._reset_motion()
@@ -94,6 +102,8 @@ class HandController:
         self._started = False
         self._sideways = False
         self._scroll_rate = 0.0
+        self._volume = False  # a volume swipe is in progress
+        self._wander = 0.0  # furthest the hand has gone from where a swipe began
 
     def release(self) -> None:
         """Let go of every button and key. Always call this when control stops."""
@@ -124,7 +134,7 @@ class HandController:
         if self._held is not None:
             self._hold(pose, target, step, now)
             return
-        shape = self._read_shape(pose, closed)
+        shape = self._read_shape(pose, closed, now)
         self._run_glide()
         if self._shape != NO_SHAPE:
             self._synced = False
@@ -170,7 +180,7 @@ class HandController:
         name = min(gaps, key=gaps.__getitem__)
         return name if gaps[name] < self.settings.pinch else None
 
-    def _read_shape(self, pose: HandPose, closed: str | None) -> str:
+    def _read_shape(self, pose: HandPose, closed: str | None, now: float) -> str:
         """Track the hand shape. ``self._shape`` changes only once a new one is steady."""
         shape = pose.shape
         if shape in (THREE, FOUR) and not self.settings.gestures:
@@ -185,8 +195,9 @@ class HandController:
             self._shape_frames = 1
         self._next_shape = shape
         if self._shape_frames >= SHAPE_FRAMES:
-            self._end_shape(shape)
-            self._shape, self._shape_frames = shape, 0
+            self._end_shape(shape, now)
+            self._shape_before, self._shape, self._shape_frames = self._shape, shape, 0
+            self._shape_since = now
         return shape
 
     # --- pinches ----------------------------------------------------------------------------
@@ -269,13 +280,35 @@ class HandController:
         else:
             self._swipe(anchor)
 
-    def _end_shape(self, new_shape: str) -> None:
+    def _end_shape(self, new_shape: str, now: float) -> None:
+        if self._is_tap(new_shape, now):
+            if self._shape == THREE:
+                self.state = "search"
+                self.mouse.search()
+            else:
+                self.state = "notifications"
+                self.mouse.notifications()
         self._end_switch()
         if self._shape == TWO and new_shape == NO_SHAPE and abs(self._scroll_rate) > GLIDE_START:
             self._glide, self._glide_sideways = self._scroll_rate, self._sideways
         elif new_shape != NO_SHAPE:
             self._glide = 0.0
         self._reset_motion()
+
+    def _is_tap(self, new_shape: str, now: float) -> bool:
+        """A quick three- or four-finger shape, from an open hand back to an open hand.
+
+        Coming from a fist does not count: fingers often pass through three up as a fist opens.
+        """
+        return (
+            self.settings.taps
+            and self._shape in (THREE, FOUR)
+            and self._shape_before == NO_SHAPE
+            and new_shape == NO_SHAPE
+            and not (self._started or self._switching or self._volume)
+            and self._wander < TAP_MOVE
+            and now - self._shape_since < TAP_SECONDS
+        )
 
     def _scroll(self, anchor: Point) -> None:
         self.state = "scrolling"
@@ -311,9 +344,15 @@ class HandController:
         if self._origin is None:
             self._origin = anchor
         dx, dy = anchor[0] - self._origin[0], anchor[1] - self._origin[1]
+        self._wander = max(self._wander, abs(dx), abs(dy))
         if self._switching:
             if abs(dx) >= SWITCH_STEP:
                 self.mouse.switch_app(dx > 0)
+                self._origin = anchor
+            return
+        if self._volume:
+            if abs(dy) >= VOLUME_STEP:
+                self.mouse.change_volume(dy < 0)
                 self._origin = anchor
             return
         if self._started:
@@ -322,6 +361,9 @@ class HandController:
         if max(abs(dx), abs(dy)) < SWIPE:
             return
         sideways = abs(dx) > abs(dy)
+        if self._shape == THREE and self.settings.media_swipes:
+            self._media_swipe(anchor, dx, dy, sideways)
+            return
         if self._shape == THREE and sideways:
             self.state = "switching apps"
             self._switching = True
@@ -338,6 +380,19 @@ class HandController:
         else:
             self.state = "show desktop"
             self.mouse.show_desktop()
+
+    def _media_swipe(self, anchor: Point, dx: float, dy: float, sideways: bool) -> None:
+        """Windows' "Change audio and volume" swipes: sideways for the track, up or down for
+        the volume, which keeps stepping while the hand keeps moving."""
+        if sideways:
+            self._started = True
+            self.state = "next track" if dx > 0 else "previous track"
+            self.mouse.change_track(dx > 0)
+            return
+        self.state = "volume"
+        self._volume = True
+        self._origin = anchor
+        self.mouse.change_volume(dy < 0)
 
     def _end_switch(self) -> None:
         if self._switching:

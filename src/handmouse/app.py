@@ -26,8 +26,12 @@ HELP = (
     "Three fingers up, swipe:\n"
     "    left/right: switch apps\n"
     "    up: Task View, down: desktop\n"
+    "    (or track and volume, see settings)\n"
+    "Three fingers up, then open: Search\n"
     "Index + little finger up, swipe\n"
     "    left/right: switch virtual desktops\n"
+    "Index + little finger up, then open:\n"
+    "    Notification center\n"
     "Ctrl+Alt+H: mouse control on or off"
 )
 SLIDERS = (
@@ -40,6 +44,8 @@ CHECKBOXES = (
     ("touchpad_mode", "Touchpad mode (fist to reposition)"),
     ("natural_scroll", "Page follows my hand when scrolling"),
     ("gestures", "Swipes, zoom and middle-click"),
+    ("taps", "Quick taps: Search and Notification center"),
+    ("media_swipes", "Three-finger swipes change track and volume"),
     ("always_on_top", "Keep this window on top"),
 )
 TICK_MS = 30

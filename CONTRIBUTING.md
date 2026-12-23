@@ -31,7 +31,7 @@ App code lives in `src/handmouse/` and tests in `tests/`. [docs/ARCHITECTURE.md]
 6. Open a pull request into `main` that links the issue (`Closes #N`). Never push straight to `main`.
 7. Delete the branch after the merge.
 
-If you change gestures or mouse behaviour, also try it with a real camera: move, click, double-click, drag, right-click, scroll, zoom, swipes, fist and Ctrl+Alt+H.
+If you change gestures or mouse behaviour, also try it with a real camera: move, click, double-click, drag, right-click, scroll in all four directions, zoom in and out, swipes, taps, track and volume swipes, fist and Ctrl+Alt+H.
 
 CI runs on pull requests into `main` only. Add user-visible changes to `CHANGELOG.md`; the maintainer sets the version in `src/handmouse/__init__.py`.
 

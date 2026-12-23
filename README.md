@@ -12,12 +12,14 @@ Use your hand as a mouse. HandMouse is a Windows desktop app that watches your h
 | Hold that pinch and move | Drag |
 | Pinch thumb and middle finger | Right click |
 | Pinch thumb and ring finger | Middle click |
-| Hold that pinch, move up or down | Zoom in or out |
+| Hold that pinch, move up or down | Zoom in (up) or out (down), with Ctrl + wheel |
 | Raise index and middle fingers, move | Scroll up, down, left or right. Flick to keep scrolling |
 | Raise three fingers, swipe left or right | Switch apps. Keep moving to go further, relax your hand to choose |
 | Raise three fingers, swipe up | Task View |
 | Raise three fingers, swipe down | Show the desktop |
+| Raise three fingers, then open your hand quickly | Search (like a three-finger tap) |
 | Raise only index and little fingers, swipe left or right | Next or previous virtual desktop |
+| Raise only index and little fingers, then open your hand quickly | Notification center (like a four-finger tap) |
 | Press **Ctrl+Alt+H** | Turn mouse control on or off |
 
 Tips: face your palm to the camera and use even light. When pinching, keep the other fingers open. When raising fingers, fold the others fully.
@@ -46,6 +48,8 @@ To build a standalone `dist\HandMouse-<version>.exe`, run `scripts\build_exe.bat
 - **Touchpad mode**: on, the cursor moves by how far your hand moves, and faster movements go further. Off, your hand's position in the preview box maps straight to the screen.
 - **Page follows my hand when scrolling**: reverses the scroll direction.
 - **Swipes, zoom and middle-click**: turn these off if they start by accident.
+- **Quick taps**: the three-finger and four-finger taps above. A tap starts and ends with an open hand, so opening a fist never counts.
+- **Three-finger swipes change track and volume**: like the Windows touchpad option "Change audio and volume". Swipe left or right for the previous or next track, and move up or down to change the volume for as long as you keep moving. Off by default: three-finger swipes switch apps.
 
 Settings and the downloaded model are kept in `%LOCALAPPDATA%\HandMouse`.
 

@@ -31,7 +31,9 @@ class Settings:
     scroll_speed: float = 1.0
     touchpad_mode: bool = True  # False: hand position maps straight to screen position
     natural_scroll: bool = False  # True: the page follows the hand
-    gestures: bool = True  # swipes, zoom and middle click
+    gestures: bool = True  # swipes, taps, zoom and middle click
+    taps: bool = True  # three fingers: Search, index and little finger: Notification center
+    media_swipes: bool = False  # True: three-finger swipes change the track and volume
     always_on_top: bool = True
 
     @classmethod
