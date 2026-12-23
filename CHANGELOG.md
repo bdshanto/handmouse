@@ -2,7 +2,7 @@
 
 Versions follow [SemVer](https://semver.org).
 
-## 0.1.0 - Unreleased
+## 0.1.0 - 2026-12-23
 
 - First version: move, click, double-click, drag, right-click and scroll with one hand.
 - Touchpad mode: relative movement with acceleration, and a fist to lift off and reposition.
