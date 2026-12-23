@@ -26,6 +26,7 @@ Other files:
 | `scripts/draw_gestures.py` | Draws the README pictures in `docs/images` from those hands |
 | `scripts/take_screenshot.py` | Takes `docs/images/app.png`: the real window with a made-up hand in the preview |
 | `scripts/build_exe.bat` | Builds a one-file exe with PyInstaller, with the hand model packed in |
+| `scripts/sign_exe.py` | Signs that exe with `signtool` and a timestamp, if a certificate is set in environment variables; otherwise leaves it unsigned |
 | `run.bat` | Creates `.venv` on the first run, then starts the app |
 
 ## Gestures

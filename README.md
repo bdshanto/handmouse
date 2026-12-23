@@ -77,7 +77,7 @@ run.bat
 
 The first run installs the packages into `.venv`. The first time you press **Start**, the app asks before downloading Google's hand model (about 8 MB).
 
-To build the standalone `dist\HandMouse-<version>.exe` yourself, run `scripts\build_exe.bat`.
+To build the standalone `dist\HandMouse-<version>.exe` yourself, run `scripts\build_exe.bat`. If a code-signing certificate is set, the build also signs the exe; see [scripts/sign_exe.py](scripts/sign_exe.py).
 
 ## Settings
 
