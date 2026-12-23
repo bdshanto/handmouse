@@ -330,3 +330,82 @@ def test_changing_mode_lets_go(rig):
     rig.settings.touchpad_mode = True
     rig.play(OPEN, 1)
     assert rig.names() == ["down", "up"]
+
+
+@pytest.mark.parametrize(("dx", "dy"), [(0.1, 0), (-0.1, 0), (0, -0.1), (0, 0.1)])
+def test_scroll_goes_every_way(rig, dx, dy):
+    rig.play(TWO_FINGERS, 5)
+    rig.glide(TWO_FINGERS, 10, dx=dx, dy=dy)
+    name = "scroll_sideways" if dx else "scroll"
+    assert set(rig.names()) == {name}
+    # Right and up are positive wheel amounts.
+    assert total(rig, name) == pytest.approx((dx or -dy) * 40)
+
+
+@pytest.mark.parametrize("dy", [-0.1, 0.1])
+def test_zoom_in_and_out(rig, dy):
+    rig.play(RING_PINCH, 4)
+    rig.glide(RING_PINCH, 10, dy=dy)
+    rig.play(shift(OPEN, dy=dy), 3)
+    assert set(rig.names()) == {"zoom"}
+    assert total(rig, "zoom") == pytest.approx(-dy * 30)  # up zooms in
+
+
+@pytest.mark.parametrize(
+    ("points", "expected"), [(THREE_FINGERS, "search"), (FOUR_SWIPE, "notifications")]
+)
+def test_a_quick_tap_opens_a_panel(rig, points, expected):
+    rig.play(OPEN, 5)
+    rig.play(points, 8)
+    rig.play(OPEN, 5)
+    assert rig.names() == [expected]
+
+
+def test_a_long_hold_is_not_a_tap(rig):
+    rig.play(OPEN, 5)
+    rig.play(THREE_FINGERS, 30)
+    rig.play(OPEN, 5)
+    assert rig.names() == []
+
+
+def test_a_swipe_is_not_a_tap(rig):
+    rig.play(OPEN, 5)
+    rig.play(THREE_FINGERS, 4)
+    rig.glide(THREE_FINGERS, 4, dy=0.06)
+    rig.play(shift(OPEN, dy=0.06), 5)
+    assert rig.names() == []
+
+
+def test_opening_a_fist_is_not_a_tap(rig):
+    rig.play(FIST, 5)
+    rig.play(THREE_FINGERS, 5)
+    rig.play(OPEN, 5)
+    assert rig.names() == []
+
+
+def test_taps_can_be_turned_off():
+    rig = Rig(taps=False)
+    rig.play(OPEN, 5)
+    rig.play(THREE_FINGERS, 8)
+    rig.play(OPEN, 5)
+    assert rig.names() == []
+
+
+@pytest.mark.parametrize(("dx", "expected"), [(0.2, True), (-0.2, False)])
+def test_media_swipe_changes_the_track_once(dx, expected):
+    rig = Rig(media_swipes=True)
+    rig.play(THREE_FINGERS, 5)
+    rig.glide(THREE_FINGERS, 10, dx=dx)
+    rig.play(shift(OPEN, dx=dx), 5)
+    assert rig.actions() == [("change_track", expected)]
+
+
+def test_media_swipe_steps_the_volume_while_moving():
+    rig = Rig(media_swipes=True)
+    rig.play(THREE_FINGERS, 5)
+    rig.glide(THREE_FINGERS, 20, dy=-0.24)
+    ups = rig.actions()
+    assert ups[0] == ("change_volume", True) and len(ups) >= 3 and len(set(ups)) == 1
+    rig.glide(shift(THREE_FINGERS, dy=-0.24), 10, dy=0.12)
+    assert ("change_volume", False) in rig.actions()
+    assert "switch_app" not in rig.names() and "task_view" not in rig.names()

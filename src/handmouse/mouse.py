@@ -15,8 +15,18 @@ WHEEL_DELTA = 120
 KEY_EXTENDED, KEY_UP = 0x0001, 0x0002
 VK_TAB, VK_SHIFT, VK_CONTROL, VK_MENU = 0x09, 0x10, 0x11, 0x12  # VK_MENU is Alt
 VK_LEFT, VK_RIGHT, VK_LWIN = 0x25, 0x27, 0x5B
-VK_D, VK_H = 0x44, 0x48
-EXTENDED_KEYS = {VK_LEFT, VK_RIGHT, VK_LWIN}
+VK_D, VK_H, VK_N, VK_S = 0x44, 0x48, 0x4E, 0x53
+VK_VOLUME_DOWN, VK_VOLUME_UP = 0xAE, 0xAF
+VK_MEDIA_NEXT_TRACK, VK_MEDIA_PREV_TRACK = 0xB0, 0xB1
+EXTENDED_KEYS = {
+    VK_LEFT,
+    VK_RIGHT,
+    VK_LWIN,
+    VK_VOLUME_DOWN,
+    VK_VOLUME_UP,
+    VK_MEDIA_NEXT_TRACK,
+    VK_MEDIA_PREV_TRACK,
+}
 
 
 class _MouseInput(ctypes.Structure):
@@ -148,6 +158,19 @@ class WindowsMouse:
 
     def switch_desktop(self, forward: bool) -> None:
         self._send(*shortcut(VK_CONTROL, VK_LWIN, VK_RIGHT if forward else VK_LEFT))
+
+    def search(self) -> None:
+        self._send(*shortcut(VK_LWIN, VK_S))
+
+    def notifications(self) -> None:
+        self._send(*shortcut(VK_LWIN, VK_N))
+
+    def change_track(self, forward: bool) -> None:
+        self._send(*shortcut(VK_MEDIA_NEXT_TRACK if forward else VK_MEDIA_PREV_TRACK))
+
+    def change_volume(self, up: bool) -> None:
+        """One step is 2% in Windows."""
+        self._send(*shortcut(VK_VOLUME_UP if up else VK_VOLUME_DOWN))
 
     def switch_app(self, forward: bool) -> None:
         """Step through the Alt+Tab switcher. Alt stays down until :meth:`finish_switch`."""

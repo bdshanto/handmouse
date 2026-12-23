@@ -75,3 +75,12 @@ def test_model_download_is_checked(tmp_path):
     with pytest.raises(OSError):
         model.download_model(other, bad.as_uri())
     assert [p.name for p in other.parent.iterdir()] == ["hand.task"]
+
+
+def test_new_shortcuts_release_every_key():
+    for keys in ((mouse.VK_LWIN, mouse.VK_S), (mouse.VK_VOLUME_UP,)):
+        events = mouse.shortcut(*keys)
+        assert [bool(e.ki.dwFlags & mouse.KEY_UP) for e in events] == [False] * len(keys) + [
+            True
+        ] * len(keys)
+    assert mouse.key_event(mouse.VK_MEDIA_NEXT_TRACK).ki.dwFlags == mouse.KEY_EXTENDED

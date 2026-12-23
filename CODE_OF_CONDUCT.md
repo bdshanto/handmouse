@@ -24,7 +24,7 @@ Project maintainers are responsible for clarifying and enforcing these standards
 This Code of Conduct applies within all project spaces and when an individual is officially representing the project in public spaces.
 
 ## Enforcement
-Instances of unacceptable behavior may be reported to the maintainers via the contact listed in [SECURITY.md](SECURITY.md) or a private GitHub message. All complaints will be reviewed and investigated promptly and fairly.
+Report unacceptable behavior privately to the maintainer, [bdshanto](https://github.com/bdshanto), using the contact details on their GitHub profile. Do not report it in a public issue. All complaints will be reviewed and investigated promptly and fairly, and the reporter's privacy will be respected.
 
 ## Attribution
 Adapted from the [Contributor Covenant](https://www.contributor-covenant.org), version 2.1.
