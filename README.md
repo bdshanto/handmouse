@@ -12,6 +12,10 @@ Use your hand as a mouse. HandMouse is a Windows desktop app that watches your h
 <img src="docs/images/three-tap.svg" width="110" alt="Three-finger tap">
 </p>
 
+<p align="center">
+<img src="docs/images/app.png" width="560" alt="The HandMouse window: camera preview with the tracked hand, camera list, settings and gesture help">
+</p>
+
 ## Features
 
 - **Pointer**: move, click, double-click, drag, right-click and middle-click.
@@ -103,7 +107,7 @@ HandMouse processes camera pictures in memory on your computer. It does not save
 
 ## How it works
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). The gesture pictures are drawn from the made-up hands the tests use; redraw them with `python scripts/draw_gestures.py`.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). The gesture pictures are drawn from the made-up hands the tests use; redraw them with `python scripts/draw_gestures.py`. The screenshot is the real window showing one of those hands instead of a camera picture; retake it with `python scripts/take_screenshot.py`.
 
 ## Contributing
 

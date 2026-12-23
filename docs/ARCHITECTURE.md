@@ -24,6 +24,7 @@ Other files:
 |---|---|
 | `tests/hands.py` | Made-up hand points for the tests, so no camera pictures are needed |
 | `scripts/draw_gestures.py` | Draws the README pictures in `docs/images` from those hands |
+| `scripts/take_screenshot.py` | Takes `docs/images/app.png`: the real window with a made-up hand in the preview |
 | `scripts/build_exe.bat` | Builds a one-file exe with PyInstaller, with the hand model packed in |
 | `run.bat` | Creates `.venv` on the first run, then starts the app |
 

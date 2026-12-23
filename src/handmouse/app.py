@@ -93,7 +93,7 @@ class App:
         # A tk.Label is sized in text units until it has an image, so give it a blank one.
         self._blank = tk.PhotoImage(width=480, height=360)
         self.preview = tk.Label(body, image=self._blank, background="#202020")
-        self.preview.grid(row=0, column=0, rowspan=2, padx=(0, 12))
+        self.preview.grid(row=0, column=0, rowspan=2, padx=(0, 12), sticky="n")
 
         side = ttk.Frame(body)
         side.grid(row=0, column=1, sticky="n")
